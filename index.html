@@ -33,6 +33,15 @@ h1,h2,h3{margin:0;font-weight:400;line-height:1.05;letter-spacing:-.02em}
 
 .streak[hidden]{display:none!important}
 .hs{gap:6px}
+.prow{gap:3px}.prow>.pc2{flex:0 0 44vw;max-width:240px}.pc2{position:relative;display:grid;gap:2px;font-size:14px}.pc2.skel{height:240px;background:var(--tile)}
+.pimg{display:grid;place-items:center;aspect-ratio:4/5;background:var(--tile);overflow:hidden;position:relative;color:inherit;text-decoration:none}
+.pimg img{width:100%;height:100%;object-fit:contain;padding:10px;position:relative;z-index:1;background:var(--tile)}
+.pnm{position:absolute;inset:auto 10px 10px 10px;font-size:13px;line-height:1.3;color:var(--mute)}
+.pc2 b{font-weight:500;margin-top:6px}.pfav,.pno{position:absolute;top:8px;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.85);color:#9a9a98;z-index:2}
+.pfav{right:8px}.pno{left:8px}.pfav.on{color:#111}.pfav.on svg{fill:#111}.pno svg,.pfav svg{width:15px;height:15px}
+.pfav.big{position:relative;top:0;right:0;width:46px;height:46px;background:var(--card);color:var(--ink)}.pfav.big i{position:absolute;top:-2px;right:-2px;min-width:18px;height:18px;border-radius:9px;background:#111;color:#fff;font:600 11px/18px var(--sans);font-style:normal}
+.srh{display:flex;align-items:center;gap:10px;margin-bottom:10px}.sec .srh h2{font-size:18px;margin:0;font-weight:500;line-height:1.2}.sri{width:40px;height:40px;border-radius:50%;background:var(--tile);display:grid;place-items:center;overflow:hidden}.sri img{width:80%;height:80%;object-fit:contain}
+.pgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 3px}.pgrid .pc2{flex:none}
 .favg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 10px}.fav{text-align:left}.fav .stage{border-radius:12px}.fav p{margin:6px 0 0;font:400 14px var(--sans)}
 .pk{gap:6px;margin-top:6px}.pk button{flex:0 0 60px;height:80px;border-radius:10px;overflow:hidden;background:var(--card);outline:2px solid transparent;outline-offset:1px}
 .pk button img{width:100%;height:100%;object-fit:cover}.pk button.on{outline-color:var(--ink)}
@@ -1221,11 +1230,11 @@ ${pins.length?vRestyle():''}
 
 
 /* ---------- Shop: Teile finden, die zu deinem Schrank passen ---------- */
-function shopPrompt(q){
+function shopPrompt(q,focus){
   const p=P();const it=active().slice(0,60).map(i=>`${i.name} (${CATN[i.cat]||i.cat})`).join('; ');
   const pins=S.inspo.slice(-8).map(x=>`${x.title}: ${x.vibe||''}`).join(' | ');
   const miss=[...new Set((S.outfits||[]).concat(S.results||[]).flatMap(o=>(o.missing||[]).map(m=>m.item)).filter(Boolean))].slice(0,8).join('; ');
-  return `Du bist eine Personal Shopperin mit gutem Geschmack. ${q?`Gesucht: „${q}“.`:'Finde Teile, die in diesem Kleiderschrank fehlen und am meisten neue Outfits ermöglichen.'}
+  return `Du bist eine Personal Shopperin mit gutem Geschmack. ${q?`Gesucht: „${q}“.`:focus?`Finde Teile, die besonders gut zu diesem Teil aus ihrem Schrank passen: ${focus.name} (${CATN[focus.cat]||focus.cat}). Keine Teile derselben Kategorie.`:'Finde Teile, die in diesem Kleiderschrank fehlen und am meisten neue Outfits ermöglichen.'}
 Kleiderschrank: ${it||'noch leer'}.
 Inspiration (Pinterest): ${pins||'keine'}.
 Beim Nachstylen fehlte zuletzt: ${miss||'nichts notiert'}.
@@ -1234,33 +1243,39 @@ ${(()=>{const t=(S.taste||[]).slice(-40);const ja=t.filter(x=>x.v==='ja').map(x=
 Suche im Web nach 6 echten, aktuell erhältlichen Produkten in deutschen oder EU-Onlineshops (gern auch Second Hand wie Vinted oder Vestiaire). Antworte nur mit JSON:
 {"items":[{"name":"Produktname","brand":"Marke","cat":"top|bottom|kleid|jacke|strumpf|schuhe|tasche|accessoire","price":"z. B. 49 €","shop":"Shopname","url":"https-Link zur Produktseite","img":"direkter https-Link zum Produktbild (jpg/png/webp) vom Shop, sonst leer","why":"ein kurzer Satz, warum es passt und womit aus dem Schrank"}]}`;
 }
-async function shopFind(q){
-  if(!S.sample){toast('Trag zuerst im Profil deinen Gemini-Schlüssel ein.');return}
-  S.shopBusy=true;S.shopQ=q||'';render();
-  try{const v=await S.sample.json(shopPrompt(q),{webSearch:true,modelTier:'default'});S.shop=(v.items||[]).filter(x=>x&&x.name).slice(0,8).map(x=>({name:String(x.name).slice(0,80),brand:String(x.brand||'').slice(0,40),cat:CATN[x.cat]?x.cat:'',price:String(x.price||'').slice(0,20),shop:String(x.shop||'').slice(0,30),url:/^https:\/\//.test(x.url||'')?String(x.url):'',img:/^https:\/\//.test(x.img||'')?String(x.img):'',why:String(x.why||'').slice(0,160)}))}
-  catch(e){console.log(e);toast('Die Suche hat nicht geklappt.')}
-  if(!q&&S.shop?.length)LS.set('fundusShop',JSON.stringify({d:dstr(),items:S.shop}));S.shopBusy=false;render();
+async function shopFind(q,key='q',focus=null,silent=false){
+  if(!S.sample){if(!silent)toast('Trag zuerst im Profil deinen Gemini-Schlüssel ein.');return}
+  S.shopSec=S.shopSec||{};const title=key==='q'?`Suche: ${q}`:focus?`Passt zu deinem Teil: ${focus.name}`:'Mehr für dich';
+  S.shopSec[key]={title,item:focus?.id||'',items:[],busy:true};render();
+  try{const v=await S.sample.json(shopPrompt(q,focus),{webSearch:true,modelTier:'default'});
+    S.shopSec[key].items=(v.items||[]).filter(x=>x&&x.name).slice(0,8).map(x=>({name:String(x.name).slice(0,80),brand:String(x.brand||'').slice(0,40),cat:CATN[x.cat]?x.cat:'',price:String(x.price||'').slice(0,20),shop:String(x.shop||'').slice(0,30),url:/^https:\/\//.test(x.url||'')?String(x.url):'',img:/^https:\/\//.test(x.img||'')?String(x.img):'',why:String(x.why||'').slice(0,160)}))
+      .filter(x=>tasteOf(x)!=='nein')}
+  catch(e){console.log(e);if(!silent)toast('Die Suche hat nicht geklappt.')}
+  S.shopSec[key].busy=false;if(key!=='q')LS.set('fundusShop2',JSON.stringify({d:dstr(),secs:Object.fromEntries(Object.entries(S.shopSec).filter(([k])=>k!=='q'))}));render();
 }
 const shopLink=x=>x.url||('https://www.google.com/search?tbm=shop&q='+encodeURIComponent(`${x.brand} ${x.name}`));
+const allShop=()=>Object.values(S.shopSec||{}).flatMap(s=>s.items||[]);
 const tasteOf=x=>(S.taste||[]).find(t=>t.name===x.name&&t.brand===x.brand)?.v;
-function shopCard(x,k,wish){
+function shopCard(x,key,k,wish){
   const saved=S.wish?.some(w=>w.name===x.name&&w.brand===x.brand);
-  return `<div class="it"><div class="tile${x.img?' hasimg':''}">${x.img?`<img src="${esc(x.img)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentNode.classList.remove('hasimg');this.remove()">`:''}<span class="cat">${esc(CATN[x.cat]||'Fundstück')}</span><p>${esc(x.why||'')}</p></div>
-<div class="meta"><span><b>${esc(x.brand||x.shop||'')}</b><br><span class="mute">${esc(x.name)}</span></span><span>${esc(x.price||'')}</span></div>
-<div class="acts"><a class="btn ghost sm" href="${esc(shopLink(x))}" target="_blank" rel="noopener">Ansehen</a>${wish?'':`<button class="heart${tasteOf(x)==='nein'?' on':''}" data-a="taste" data-v="nein" data-k="${k}" aria-label="Gefällt mir nicht">${IC.down}</button><button class="heart${tasteOf(x)==='ja'?' on':''}" data-a="taste" data-v="ja" data-k="${k}" aria-label="Gefällt mir">${IC.up}</button>`}<button class="heart${saved?' on':''}" data-a="${wish?'unwish':'wish'}" data-k="${k}" aria-label="${saved?'Von Wunschliste entfernen':'Auf die Wunschliste'}" aria-pressed="${!!saved}">${IC.heart||'♥'}</button></div></div>`;
+  return `<div class="pc2"><a class="pimg" href="${esc(shopLink(x))}" target="_blank" rel="noopener" aria-label="${esc(x.brand+' '+x.name)} im Shop ansehen">${x.img?`<img src="${esc(x.img)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">`:''}<span class="pnm">${esc(x.name)}</span></a>
+<button class="pfav${saved?' on':''}" data-a="${wish?'unwish':'wish'}" data-key="${esc(key)}" data-k="${k}" aria-label="${saved?'Von Wunschliste entfernen':'Gefällt mir, auf die Wunschliste'}" aria-pressed="${!!saved}">${IC.heart}</button>
+${wish?'':`<button class="pno" data-a="taste" data-v="nein" data-key="${esc(key)}" data-k="${k}" aria-label="Nicht mein Stil">${IC.x||'×'}</button>`}
+<b>${esc(x.brand||x.shop||'')}</b><span class="mute">${esc(x.price||'')}</span></div>`;
 }
 function vShop(){
-  const w=S.wish||[];const tab=S.shopTab||'finden';
-  if(!S.shop&&!S.shopBusy){try{const c=JSON.parse(LS.get('fundusShop')||'null');if(c&&c.d===dstr()&&c.items?.length)S.shop=c.items}catch(e){}
-    if(!S.shop&&S.sample&&active().length)setTimeout(()=>shopFind(''),50)}
-  return `<div class="sec" style="margin-top:12px"><h1 class="vt">Shop</h1></div>
-<div class="seg" role="tablist" style="margin-top:12px"><button role="tab" aria-selected="${tab==='finden'}" class="${tab==='finden'?'on':''}" data-a="shoptab" data-v="finden">Entdecken</button><button role="tab" aria-selected="${tab==='wunsch'}" class="${tab==='wunsch'?'on':''}" data-a="shoptab" data-v="wunsch">Wunschliste${w.length?` · ${w.length}`:''}</button></div>
-${tab==='wunsch'?(w.length?`<div class="sec shopc">${w.map((x,k)=>shopCard(x,k,true)).join('')}</div>`:`<div class="empty sec">Tippe beim Entdecken auf das Herz, dann landet ein Teil hier.</div>`):`
-<form class="sec" id="shopf" style="display:flex;gap:8px;margin-top:16px"><input id="shopq" class="inp" placeholder="z. B. schwarze Mesh-Ballerinas" value="${esc(S.shopQ||'')}" style="flex:1"><button class="btn sm">Suchen</button></form>
-<div class="sec" style="margin-top:12px"><button class="chip" data-a="shopfit">Neue Vorschläge für mich</button></div>
-${S.shopBusy?`<p class="skel sec">Ich suche passende Teile …</p>`:S.shop?.length?`<div class="sec shopc">${S.shop.map((x,k)=>shopCard(x,k,false)).join('')}</div><p class="note">Vorschläge aus der Websuche. Preise und Verfügbarkeit im Shop prüfen.</p>`:`<div class="empty sec">Such nach einem Teil oder lass dir zeigen, was deinem Schrank fehlt.</div>`}`}`;
+  const w=S.wish||[];const tab=S.shopTab||'finden';S.shopSec=S.shopSec||{};
+  if(!S.shopInit){S.shopInit=true;try{const c=JSON.parse(LS.get('fundusShop2')||'null');if(c&&c.d===dstr())Object.assign(S.shopSec,c.secs)}catch(e){}
+    if(S.sample&&active().length&&!S.shopSec.mix){setTimeout(()=>{shopFind('','mix',null,true);const pool=active().filter(i=>['bottom','top','jacke','kleid','schuhe'].includes(i.cat));const pick=pool.sort(()=>Math.random()-.5).slice(0,2);pick.forEach((it,n)=>setTimeout(()=>shopFind('','f'+n,it,true),400*(n+1)))},60)}}
+  const row=(key,sec)=>{const it=S.byId.get(sec.item);return `<div class="sec"><div class="srh">${it?`<span class="sri"><img src="_blob/${esc(it.img)}" alt=""></span>`:''}<h2>${it?`Passt zu: ${esc(it.name)}`:esc(sec.title)}</h2></div>
+<div class="hs prow">${sec.busy&&!sec.items.length?'<div class="pc2 skel"></div><div class="pc2 skel"></div>':sec.items.map((x,k)=>shopCard(x,key,k,false)).join('')}</div></div>`};
+  return `<form class="sec" id="shopf" style="display:flex;gap:8px;margin-top:12px"><input id="shopq" class="inp" placeholder="Produkte, Marken, Looks" value="${esc(S.shopQ||'')}" style="flex:1"><button class="pfav big${tab==='wunsch'?' on':''}" type="button" data-a="shoptab" data-v="${tab==='wunsch'?'finden':'wunsch'}" aria-label="Wunschliste">${IC.heart}${w.length?`<i>${w.length}</i>`:''}</button></form>
+${tab==='wunsch'?`<div class="sec"><h2>Wunschliste</h2>${w.length?`<div class="pgrid">${w.map((x,k)=>shopCard(x,'wish',k,true)).join('')}</div>`:`<p class="mute">Tippe bei einem Vorschlag auf das Herz.</p>`}</div>`:
+`${S.shopSec.q?row('q',S.shopSec.q):''}${['mix','f0','f1'].filter(k=>S.shopSec[k]).map(k=>row(k,S.shopSec[k])).join('')}
+${!S.sample?'<p class="mute sec">Trag im Profil deinen Gemini-Schlüssel ein, dann bekommst du Vorschläge.</p>':''}
+<div class="sec"><button class="chip" data-a="shopfit">Neue Vorschläge</button></div>`}`;
 }
-IC.layers='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M2 12l10 5 10-5M2 17l10 5 10-5M2 7l10-5 10 5-10 5L2 7Z"/></svg>';
+IC.x='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>';
 IC.up='<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 22V11M2 13v7a2 2 0 0 0 2 2h12.4a2 2 0 0 0 2-1.7l1.4-9A2 2 0 0 0 17.8 9H14V4a2 2 0 0 0-2-2l-5 9"/></svg>';
 IC.down='<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 2v11m5-2V4a2 2 0 0 0-2-2H7.6a2 2 0 0 0-2 1.7l-1.4 9A2 2 0 0 0 6.2 15H10v5a2 2 0 0 0 2 2l5-9"/></svg>';
 IC.heart='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-7-4.4-9-9a5 5 0 0 1 9-3 5 5 0 0 1 9 3c-2 4.6-9 9-9 9Z"/></svg>';
@@ -1392,9 +1407,7 @@ addEventListener('hashchange',()=>{const v=location.hash.slice(1);if(VIEWS[v]&&v
 
 /* ---------- actions ---------- */
 const A={
-  taste:t=>{const x=S.shop?.[+t.dataset.k];if(!x)return;const v=t.dataset.v,old=(S.taste||[]).find(y=>y.name===x.name&&y.brand===x.brand);
-    if(old&&old.v===v){col('taste').doc(old.id).delete();return}const id=old?.id||('t'+uid());col('taste').doc(id).set({id,name:x.name,brand:x.brand,cat:x.cat,v,at:dstr()});
-    if(v==='nein'){S.shop=S.shop.filter(y=>y!==x);LS.set('fundusShop',JSON.stringify({d:dstr(),items:S.shop}));toast('Verstanden, sowas zeige ich dir seltener');render()}else toast('Gemerkt, mehr in diese Richtung')},
+  taste:t=>{const sec=S.shopSec?.[t.dataset.key];const x=sec?.items?.[+t.dataset.k];if(!x)return;const old=(S.taste||[]).find(y=>y.name===x.name&&y.brand===x.brand);const id=old?.id||('t'+uid());col('taste').doc(id).set({id,name:x.name,brand:x.brand,cat:x.cat,v:'nein',at:dstr()});sec.items=sec.items.filter(y=>y!==x);LS.set('fundusShop2',JSON.stringify({d:dstr(),secs:Object.fromEntries(Object.entries(S.shopSec).filter(([k])=>k!=='q'))}));toast('Verstanden, sowas zeige ich dir seltener');render()},
   csync:()=>{FUNDUS.cloud.syncNow();toast('Wird synchronisiert')},
   cout:async()=>{const wipe=confirm('Abmelden. Sollen deine Teile auch von diesem Gerät entfernt werden? (Sie bleiben in der Cloud.)');await FUNDUS.cloud.signOut(wipe);render()},
   cup:async t=>{const e=$('#acce')?.value.trim(),p=$('#accp')?.value||'';if(!e||p.length<6){toast('Bitte E-Mail und ein Passwort mit mind. 6 Zeichen eingeben.');return}t.disabled=true;try{await FUNDUS.cloud.signUp(e,p);toast('Konto erstellt, dein Schrank wird gesichert');render()}catch(err){toast(err.message)}t.disabled=false},
@@ -1405,8 +1418,8 @@ const A={
     const c=document.createElement('canvas');c.width=512;c.height=640;const g=c.getContext('2d');g.fillStyle='#b5651d';g.fillRect(0,0,512,640);g.fillStyle='#1f4e8c';g.beginPath();g.moveTo(160,80);g.lineTo(352,80);g.lineTo(470,200);g.lineTo(410,260);g.lineTo(370,220);g.lineTo(370,580);g.lineTo(142,580);g.lineTo(142,220);g.lineTo(102,260);g.lineTo(42,200);g.closePath();g.fill();
     try{const b=await blobOf(c,.9);const x=await FUNDUS.genImage(b,productPrompt('top',{name:'Blaues T-Shirt'},''),'lite');LS.set('fundusLastErr',null);r.innerHTML='';const im=document.createElement('img');im.src=URL.createObjectURL(x.blob);im.style.cssText='width:100%;max-width:240px;border-radius:12px;display:block;margin:8px 0';const p=document.createElement('span');p.textContent='Funktioniert mit '+x.model+'.';r.append(p,im)}
     catch(e){r.textContent='Fehler ('+(e?.code||'?')+'): '+String(e?.message||e).slice(0,400)}t.disabled=false},
-  shoptab:t=>{S.shopTab=t.dataset.v;render()},shopfit:()=>shopFind(''),
-  wish:t=>{const x=S.shop?.[+t.dataset.k];if(!x)return;const id='w'+uid();col('wish').doc(id).set({...x,id,added:dstr()});toast('Auf der Wunschliste')},
+  shoptab:t=>{S.shopTab=t.dataset.v;render()},shopfit:()=>{S.shopSec={};S.shopInit=false;LS.set('fundusShop2',null);render()},
+  wish:t=>{const x=(S.shopSec?.[t.dataset.key]?.items||[])[+t.dataset.k];if(!x)return;if(S.wish?.some(w=>w.name===x.name&&w.brand===x.brand))return;const id='w'+uid();col('wish').doc(id).set({...x,id,added:dstr()});const old=(S.taste||[]).find(y=>y.name===x.name&&y.brand===x.brand);const tid=old?.id||('t'+uid());col('taste').doc(tid).set({id:tid,name:x.name,brand:x.brand,cat:x.cat,v:'ja',at:dstr()});toast('Gemerkt, mehr in diese Richtung')},
   unwish:t=>{const x=S.wish?.[+t.dataset.k];if(x)col('wish').doc(x.id).delete()},
   regen:t=>regenItem(t.dataset.id,''),regenpro:t=>regenItem(t.dataset.id,'pro'),useorig:t=>regenItem(t.dataset.id,'orig'),
   savekey:async t=>{const v=($('#gk')?.value||'').trim();if(!v){toast('Bitte den Schlüssel einfügen.');return}FUNDUS.setKey(v);t.disabled=true;t.textContent='Ich teste …';
@@ -1616,7 +1629,7 @@ document.addEventListener('input',e=>{if(e.target.id==='adjT'||e.target.id==='ad
 document.addEventListener('beforeinput',e=>{if(e.target.closest?.('[data-paste]')&&e.inputType!=='insertFromPaste')e.preventDefault()});
 document.addEventListener('submit',async e=>{
   if(e.target.id==='accf'){e.preventDefault();const em=$('#acce').value.trim(),pw=$('#accp').value;FUNDUS.cloud.signIn(em,pw).then(()=>{toast('Angemeldet');render()}).catch(err=>toast(err.message));return}
-  if(e.target.id==='shopf'){e.preventDefault();const v=$('#shopq').value.trim().slice(0,80);document.activeElement?.blur();if(v)shopFind(v);return}
+  if(e.target.id==='shopf'){e.preventDefault();const v=$('#shopq').value.trim().slice(0,80);document.activeElement?.blur();S.shopQ=v;S.shopTab='finden';if(v)shopFind(v,'q');return}
   if(e.target.id==='vf'){e.preventDefault();const v=$('#vibe').value.trim().slice(0,80);document.activeElement?.blur();S.vibe=v;go('inspo');if(v)generate();else toast('Beschreib kurz, worauf du Lust hast.');return}
   if(e.target.id!=='pf')return;e.preventDefault();if(needDb())return;
   await profReady;const p=structuredClone(P());const first=!st(p,'profile');
