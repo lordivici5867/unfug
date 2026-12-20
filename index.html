@@ -1248,6 +1248,14 @@ ${S.shopBusy?`<p class="skel sec">Ich suche passende Teile …</p>`:S.shop?.leng
 IC.layers='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M2 12l10 5 10-5M2 17l10 5 10-5M2 7l10-5 10 5-10 5L2 7Z"/></svg>';
 IC.heart='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-7-4.4-9-9a5 5 0 0 1 9-3 5 5 0 0 1 9 3c-2 4.6-9 9-9 9Z"/></svg>';
 const bodySvg=(s,w,h)=>`<svg viewBox="0 -14 100 116" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="50" cy="-4" r="8"/><path d="M${50-s} 12C${50-s} 30 ${50-w} 32 ${50-w} 45C${50-w} 56 ${50-h} 58 ${50-h} 68L${50-h+8} 100H${50+h-8}L${50+h} 68C${50+h} 58 ${50+w} 56 ${50+w} 45C${50+w} 32 ${50+s} 30 ${50+s} 12Z"/></svg>`;
+function accHtml(){
+  const c=window.FUNDUS?.cloud;if(!c)return'';const u=c.user;
+  const st={ok:'Alles gesichert',speichert:'Wird gesichert …','lädt':'Wird geladen …',fehler:'Sicherung hängt, wird erneut versucht',aus:''}[c.state]||'';
+  return `<div class="sec card" style="margin-top:12px"><h2>Konto</h2>${u?`<p class="note">Angemeldet als ${esc(u.email||'')}. ${esc(st)}${c.pending&&c.state!=='speichert'?` · ${c.pending} offen`:''}</p><div class="rvrow"><button class="chip" data-a="csync">Jetzt synchronisieren</button><button class="chip" data-a="cout">Abmelden</button></div>`
+  :`<p class="note">Melde dich an, dann wird dein Schrank in der Cloud gesichert und ist auf allen Geräten da. Jede Person hat ihr eigenes Konto.</p>
+<form id="accf" class="rv" style="gap:8px" autocomplete="on"><input id="acce" class="inp" type="email" autocomplete="username" placeholder="E-Mail" required><input id="accp" class="inp" type="password" autocomplete="current-password" placeholder="Passwort (mind. 6 Zeichen)" minlength="6" required>
+<div class="rvbtns" style="grid-template-columns:1fr 1fr"><button class="btn ghost sm" type="button" data-a="cup">Konto erstellen</button><button class="btn sm" type="submit">Anmelden</button></div></form>`}</div>`;
+}
 function setHtml(){
   const has=window.FUNDUS?.hasKey(),t=LS.get(TIER_KEY)||'auto',c=FUNDUS.costSoFar();
   const tb=(v,l)=>`<button class="chip${t===v?' on':''}" data-a="tier" data-v="${v}" aria-pressed="${t===v}">${l}</button>`;
@@ -1262,6 +1270,7 @@ ${has?`<p class="note">Schlüssel ist auf diesem Gerät gespeichert. ${c.n?`Bish
 function vProfil(){
   const p=P();const lv=level(p.xp);const have=new Set(p.badges||[]);
   return `
+${accHtml()}
 ${setHtml()}
 ${active().length?`<div class="sec card" style="display:grid;gap:10px"><h2 style="font-size:22px;margin:0">Ausmisten</h2><p style="margin:0" class="mute">${declCands().length} Teile warten schon lange auf ihren Einsatz.</p><button class="btn ghost sm" data-a="declstart">Runde starten</button></div>`:''}
 <div class="sec lv card" style="margin-top:12px"><span class="mute" style="font-size:14px">Level ${lv.i+1}</span><h2>${lv.name}</h2><div class="bar"><i style="width:${Math.round(lv.pct*100)}%"></i></div><p class="note">${p.xp||0} XP · ${lv.next?`noch ${lv.next-(p.xp||0)} bis ${LV[lv.i+1][1]}`:'Maximum'} · beste Serie ${p.best||0} Tage</p></div>
@@ -1365,6 +1374,9 @@ addEventListener('hashchange',()=>{const v=location.hash.slice(1);if(VIEWS[v]&&v
 
 /* ---------- actions ---------- */
 const A={
+  csync:()=>{FUNDUS.cloud.syncNow();toast('Wird synchronisiert')},
+  cout:async()=>{const wipe=confirm('Abmelden. Sollen deine Teile auch von diesem Gerät entfernt werden? (Sie bleiben in der Cloud.)');await FUNDUS.cloud.signOut(wipe);render()},
+  cup:async t=>{const e=$('#acce')?.value.trim(),p=$('#accp')?.value||'';if(!e||p.length<6){toast('Bitte E-Mail und ein Passwort mit mind. 6 Zeichen eingeben.');return}t.disabled=true;try{await FUNDUS.cloud.signUp(e,p);toast('Konto erstellt, dein Schrank wird gesichert');render()}catch(err){toast(err.message)}t.disabled=false},
   other:async t=>{const i=curItem(t.dataset.id),o=i?.others?.[+t.dataset.k];if(!o)return;const rest=[...i.others.filter((_,k)=>k!==+t.dataset.k),{cat:i.cat,name:i.name}];
     const patch={cat:o.cat,name:o.name,others:rest,hcm:0,hcmTried:false,colors:[]};await col('items').doc(i.id).update(patch);if(S.revObj[i.id])S.revObj[i.id]={...S.revObj[i.id],...patch};regenItem(i.id,'')},
   rvflip:()=>{S.rvOrig=!S.rvOrig;reviewSheet()},
@@ -1582,6 +1594,7 @@ document.addEventListener('pointerup',e=>{
 document.addEventListener('input',e=>{if(e.target.id==='adjT'||e.target.id==='adjE'||e.target.id==='adjG'){cancelAnimationFrame(S.adjR);S.adjR=requestAnimationFrame(drawAdj)}});
 document.addEventListener('beforeinput',e=>{if(e.target.closest?.('[data-paste]')&&e.inputType!=='insertFromPaste')e.preventDefault()});
 document.addEventListener('submit',async e=>{
+  if(e.target.id==='accf'){e.preventDefault();const em=$('#acce').value.trim(),pw=$('#accp').value;FUNDUS.cloud.signIn(em,pw).then(()=>{toast('Angemeldet');render()}).catch(err=>toast(err.message));return}
   if(e.target.id==='shopf'){e.preventDefault();const v=$('#shopq').value.trim().slice(0,80);document.activeElement?.blur();if(v)shopFind(v);return}
   if(e.target.id==='vf'){e.preventDefault();const v=$('#vibe').value.trim().slice(0,80);document.activeElement?.blur();S.vibe=v;go('inspo');if(v)generate();else toast('Beschreib kurz, worauf du Lust hast.');return}
   if(e.target.id!=='pf')return;e.preventDefault();if(needDb())return;
@@ -1597,6 +1610,7 @@ addEventListener('keydown',e=>{if(e.key==='Escape'){closeSheet();$('#cele').clas
 /* ---------- boot ---------- */
 S.view=VIEWS[location.hash.slice(1)]&&location.hash.slice(1)!=='heute'?location.hash.slice(1):'inspo';
 render();
+window.FUNDUS?.cloud?.on(()=>{if(S.view==='profil'&&!document.activeElement?.closest?.('#accf'))render()});
 const use=n=>window.claude?.use?Promise.resolve(window.claude.use(n)).catch(()=>null):Promise.resolve(null);
 (async()=>{
   const [db,user,assets,sample]=await Promise.all(['db','user','assets','sample'].map(use));

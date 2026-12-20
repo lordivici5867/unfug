@@ -23,9 +23,9 @@
   const docRef = path => ({
     id: path.split('/').pop(), path,
     async get() { await ready; return snapDoc(path) },
-    async set(v) { await ready; docs.set(path, clone(v)); notify(path); await persist(path, clone(v)) },
-    async update(patch) { await ready; if (!docs.has(path)) throw Object.assign(new Error('not found'), { code: 'not_found' }); const v = { ...docs.get(path), ...clone(patch) }; docs.set(path, v); notify(path); await persist(path, v) },
-    async delete() { await ready; docs.delete(path); notify(path); await persist(path, undefined) },
+    async set(v) { await ready; docs.set(path, clone(v)); notify(path); await persist(path, clone(v)); cloudDoc(path) },
+    async update(patch) { await ready; if (!docs.has(path)) throw Object.assign(new Error('not found'), { code: 'not_found' }); const v = { ...docs.get(path), ...clone(patch) }; docs.set(path, v); notify(path); await persist(path, v); cloudDoc(path) },
+    async delete() { await ready; docs.delete(path); notify(path); await persist(path, undefined); cloudDoc(path) },
     collection: name => colRef(path + '/' + name),
     onSnapshot(cb, err) { const l = { match: p => p === path, fire: () => { try { cb(snapDoc(path)) } catch (e) { console.log(e) } } }; listeners.add(l); ready.then(l.fire, err); return () => listeners.delete(l) }
   });
@@ -40,8 +40,8 @@
   /* ---------- Bilder: liegen in der Datenbank, die Seite lädt sie über _blob/<id> (Service Worker) ---------- */
   const hex = n => [...crypto.getRandomValues(new Uint8Array(n))].map(b => b.toString(16).padStart(2, '0')).join('');
   const assetsApi = {
-    async upload(blob) { const id = hex(16); await tx('blobs', 'readwrite', s => s.put(blob, id)); return { id, url: '_blob/' + id, sizeBytes: blob.size, contentType: blob.type } },
-    async delete(id) { await tx('blobs', 'readwrite', s => s.delete(id)) },
+    async upload(blob) { const id = hex(16); await tx('blobs', 'readwrite', s => s.put(blob, id)); cloudBlob(id, blob); return { id, url: '_blob/' + id, sizeBytes: blob.size, contentType: blob.type } },
+    async delete(id) { await tx('blobs', 'readwrite', s => s.delete(id)); cloudBlobDel(id) },
     async list() { const rows = await reqAll('blobs'); return { assets: rows.map(([id, b]) => ({ id, url: '_blob/' + id, sizeBytes: b?.size || 0, contentType: b?.type || '' })), usage: {} } },
     async get(id) { const d = await dbP; return new Promise(res => { const r = d.transaction('blobs').objectStore('blobs').get(id); r.onsuccess = () => res(r.result || null); r.onerror = () => res(null) }) }
   };
@@ -115,8 +115,8 @@
   }
   async function importAll(file) {
     const j = JSON.parse(await file.text()); if (j?.app !== 'fundus') throw new Error('Das ist keine Fundus-Sicherung');
-    for (const [id, b] of Object.entries(j.blobs || {})) await tx('blobs', 'readwrite', s => s.put(fromB64(b.data, b.type), id));
-    for (const [k, v] of Object.entries(j.docs || {})) { docs.set(k, v); await persist(k, v); notify(k) }
+    for (const [id, b] of Object.entries(j.blobs || {})) { const bl = fromB64(b.data, b.type); await tx('blobs', 'readwrite', s => s.put(bl, id)); cloudBlob(id) }
+    for (const [k, v] of Object.entries(j.docs || {})) { docs.set(k, v); await persist(k, v); notify(k); cloudDoc(k) }
     return Object.keys(j.docs || {}).length;
   }
 
@@ -147,7 +147,76 @@
     window.fetch = async (input, init) => { const id = idOf(typeof input === 'string' ? input : input?.url); if (id) { const b = await assetsApi.get(id); return b ? new Response(b, { headers: { 'content-type': b.type || 'image/png' } }) : new Response('', { status: 404 }) } return of(input, init) };
   });
 
+
+  /* ---------- Cloud (Supabase): Konto, Spiegelung der Daten und Bilder ---------- */
+  const SB_URL = 'https://ttzixcgmkbbosjivwbyr.supabase.co', SB_KEY = 'sb_publishable_pzptO2tbe0BmIxOoGrH97g_FWCQE-Td';
+  const LSG = k => { try { return localStorage.getItem(k) } catch (e) { return null } }, LSS = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v) } catch (e) {} };
+  let sb = null, cuser = null, cstate = 'aus', syncing = false;
+  const dirty = new Set(JSON.parse(LSG('fundusDirty') || '[]')), dirtyB = new Set(JSON.parse(LSG('fundusDirtyB') || '[]')), delB = new Set(JSON.parse(LSG('fundusDelB') || '[]'));
+  const saveDirty = () => { LSS('fundusDirty', JSON.stringify([...dirty])); LSS('fundusDirtyB', JSON.stringify([...dirtyB])); LSS('fundusDelB', JSON.stringify([...delB])) };
+  const cListeners = new Set(); const cEmit = () => { for (const f of cListeners) try { f() } catch (e) {} };
+  const setState = s => { cstate = s; cEmit() };
+  const sbP = import('./sb.js').then(m => { sb = m.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, storageKey: 'fundus-auth' } }); return sb }).catch(e => { console.log('supabase', e); return null });
+  let flushT = 0; const schedule = () => { clearTimeout(flushT); flushT = setTimeout(flush, 600) };
+  function cloudDoc(path) { dirty.add(path); saveDirty(); if (cuser) schedule() }
+  function cloudBlob(id) { dirtyB.add(id); delB.delete(id); saveDirty(); if (cuser) schedule() }
+  function cloudBlobDel(id) { dirtyB.delete(id); delB.add(id); saveDirty(); if (cuser) schedule() }
+  async function flush() {
+    if (!cuser || !sb || syncing) return; syncing = true; setState('speichert');
+    try {
+      const ups = [], dels = [];
+      for (const p of [...dirty]) docs.has(p) ? ups.push({ user_id: cuser.id, path: p, data: docs.get(p), updated_at: new Date().toISOString() }) : dels.push(p);
+      for (let i = 0; i < ups.length; i += 200) { const { error } = await sb.from('docs').upsert(ups.slice(i, i + 200)); if (error) throw error; ups.slice(i, i + 200).forEach(u => dirty.delete(u.path)) }
+      for (let i = 0; i < dels.length; i += 100) { const part = dels.slice(i, i + 100); const { error } = await sb.from('docs').delete().eq('user_id', cuser.id).in('path', part); if (error) throw error; part.forEach(p => dirty.delete(p)) }
+      saveDirty();
+      for (const id of [...dirtyB]) { const b = await assetsApi.get(id); if (b) { const { error } = await sb.storage.from('blobs').upload(cuser.id + '/' + id, b, { upsert: true, contentType: b.type || 'image/png' }); if (error && !/exists/i.test(error.message || '')) throw error } dirtyB.delete(id); saveDirty() }
+      if (delB.size) { const ids = [...delB]; const { error } = await sb.storage.from('blobs').remove(ids.map(id => cuser.id + '/' + id)); if (!error) { ids.forEach(id => delB.delete(id)); saveDirty() } }
+      setState('ok');
+    } catch (e) { console.log('sync', e); setState('fehler') }
+    syncing = false; if (cuser && (dirty.size || dirtyB.size)) setTimeout(flush, 15000);
+  }
+  async function pull(first) {
+    if (!cuser || !sb) return; setState('lädt');
+    try {
+      let rows = [], from = 0;
+      for (;;) { const { data, error } = await sb.from('docs').select('path,data').eq('user_id', cuser.id).range(from, from + 999); if (error) throw error; rows = rows.concat(data || []); if (!data || data.length < 1000) break; from += 1000 }
+      await ready;
+      if (!rows.length) { // leere Cloud: alles von diesem Gerät hochladen
+        for (const k of docs.keys()) dirty.add(k); for (const [id] of await reqAll('blobs')) dirtyB.add(id); saveDirty(); await flush(); return;
+      }
+      const remote = new Map(rows.map(r => [r.path, r.data]));
+      for (const [k, v] of remote) if (!dirty.has(k)) { docs.set(k, v); await persist(k, v) }
+      for (const k of [...docs.keys()]) if (!remote.has(k) && !dirty.has(k)) { docs.delete(k); await persist(k, undefined) }
+      for (const k of new Set([...remote.keys(), ...docs.keys()])) notify(k);
+      setState('ok'); fetchMissing(); if (dirty.size || dirtyB.size) flush();
+    } catch (e) { console.log('pull', e); setState('fehler') }
+  }
+  async function fetchMissing() {
+    const ids = new Set(); for (const v of docs.values()) for (const f of ['img', 'orig']) if (v && typeof v[f] === 'string' && /^[0-9a-f]{8,64}$/.test(v[f])) ids.add(v[f]);
+    const have = new Set((await reqAll('blobs')).map(r => r[0])); let n = 0;
+    for (const id of ids) { if (have.has(id)) continue; try { const { data, error } = await sb.storage.from('blobs').download(cuser.id + '/' + id); if (!error && data) { await tx('blobs', 'readwrite', s => s.put(data, id)); n++; if (n % 6 === 0) for (const k of docs.keys()) notify(k) } } catch (e) {} }
+    if (n) for (const k of docs.keys()) notify(k);
+  }
+  async function clearLocal() { await ready; for (const k of [...docs.keys()]) { docs.delete(k); notify(k) } await tx('docs', 'readwrite', s => s.clear()); await tx('blobs', 'readwrite', s => s.clear()); dirty.clear(); dirtyB.clear(); delB.clear(); saveDirty() }
+  async function onUser(u) {
+    if (!u) { cuser = null; setState('aus'); return }
+    if (cuser && cuser.id === u.id) return;
+    const last = LSG('fundusUid'); if (last && last !== u.id) await clearLocal();
+    cuser = u; LSS('fundusUid', u.id); await pull(!last);
+  }
+  sbP.then(async c => { if (!c) return; const { data } = await c.auth.getSession(); await onUser(data?.session?.user || null); c.auth.onAuthStateChange((ev, ses) => { if (ev === 'SIGNED_OUT') onUser(null); else if (ses?.user) onUser(ses.user) }) });
+  addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && cuser) pull(false) });
+  addEventListener('online', () => { if (cuser) flush() });
+  const de = e => { const m = String(e?.message || e); if (/Invalid login/i.test(m)) return 'E-Mail oder Passwort stimmt nicht.'; if (/already registered/i.test(m)) return 'Für diese E-Mail gibt es schon ein Konto. Bitte anmelden.'; if (/Password should be/i.test(m)) return 'Das Passwort braucht mindestens 6 Zeichen.'; if (/rate limit/i.test(m)) return 'Zu viele Versuche. Bitte kurz warten.'; return m };
+  const cloud = {
+    get user() { return cuser }, get state() { return cstate }, get pending() { return dirty.size + dirtyB.size },
+    on(f) { cListeners.add(f); return () => cListeners.delete(f) },
+    async signIn(email, pw) { const c = await sbP; if (!c) throw new Error('Cloud gerade nicht erreichbar'); const { data, error } = await c.auth.signInWithPassword({ email, password: pw }); if (error) throw new Error(de(error)); await onUser(data.user) },
+    async signUp(email, pw) { const c = await sbP; if (!c) throw new Error('Cloud gerade nicht erreichbar'); const { data, error } = await c.auth.signUp({ email, password: pw }); if (error) throw new Error(de(error)); if (!data.session) throw new Error('Konto angelegt. Bitte bestätige die E-Mail und melde dich dann an.'); await onUser(data.user) },
+    async signOut(wipe) { const c = await sbP; await flush(); await c?.auth.signOut(); cuser = null; if (wipe) { await clearLocal(); LSS('fundusUid', null) } setState('aus') },
+    syncNow: () => cuser ? pull(false) : null
+  };
   const user = { id: async () => 'ich', profile: async () => null };
-  window.FUNDUS = { genImage, genText, testKey, costSoFar, exportAll, importAll, hasKey: () => !!KEY(), setKey: k => { try { k ? localStorage.setItem('fundusGeminiKey', k.trim()) : localStorage.removeItem('fundusGeminiKey') } catch (e) {} }, getBlob: id => assetsApi.get(id), PRICE };
+  window.FUNDUS = { cloud, genImage, genText, testKey, costSoFar, exportAll, importAll, hasKey: () => !!KEY(), setKey: k => { try { k ? localStorage.setItem('fundusGeminiKey', k.trim()) : localStorage.removeItem('fundusGeminiKey') } catch (e) {} }, getBlob: async id => { let b = await assetsApi.get(id); if (!b && cuser && sb) { try { const { data } = await sb.storage.from('blobs').download(cuser.id + '/' + id); if (data) { b = data; await tx('blobs', 'readwrite', s => s.put(data, id)) } } catch (e) {} } return b }, PRICE };
   window.claude = { use: async name => { await swReady; if (name === 'db') return dbApi; if (name === 'assets') return assetsApi; if (name === 'user') return user; if (name === 'sample') return KEY() ? sample : null; return null } };
 })();
