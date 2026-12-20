@@ -93,14 +93,14 @@
   // Bild-KI: Foto rein, neues Produktbild raus. Sucht das Bild in jeder bekannten Antwortform.
   const findImage = o => { if (!o || typeof o !== 'object') return null; const d = o.inlineData || o.inline_data; if (d?.data) return { data: d.data, type: d.mimeType || d.mime_type }; if (typeof o.data === 'string' && /^image\//.test(o.mime_type || o.mimeType || '') && o.data.length > 200) return { data: o.data, type: o.mime_type || o.mimeType }; for (const v of Array.isArray(o) ? o : Object.values(o)) { const f = findImage(v); if (f) return f } return null };
   async function genImage(blob, prompt, tier = 'lite', opts = {}) {
-    const data = await b64(blob), mime = blob.type || 'image/jpeg';
+    const data = blob ? await b64(blob) : null, mime = blob?.type || 'image/jpeg';
     return withModels('img-' + tier, IMAGE_MODELS[tier] || IMAGE_MODELS.lite, async m => {
       let j, via = 'generateContent';
       try {
-        j = await call(`${API}/models/${m}:generateContent`, { contents: [{ role: 'user', parts: [{ text: prompt }, { inline_data: { mime_type: mime, data } }] }], generationConfig: { responseModalities: ['IMAGE'], imageConfig: { aspectRatio: opts.aspect || '3:4' } } }, opts.signal);
+        j = await call(`${API}/models/${m}:generateContent`, { contents: [{ role: 'user', parts: data ? [{ text: prompt }, { inline_data: { mime_type: mime, data } }] : [{ text: prompt }] }], generationConfig: { responseModalities: ['IMAGE'], imageConfig: { aspectRatio: opts.aspect || '3:4' } } }, opts.signal);
       } catch (e) {
         if (e?.code !== 'no_model' && e?.code !== 'api') throw e; via = 'interactions';
-        j = await call(`${API}/interactions`, { model: m, input: [{ type: 'text', text: prompt }, { type: 'image', mime_type: mime, data }], response_format: { type: 'image', mime_type: 'image/png', aspect_ratio: opts.aspect || '3:4' } }, opts.signal);
+        j = await call(`${API}/interactions`, { model: m, input: data ? [{ type: 'text', text: prompt }, { type: 'image', mime_type: mime, data }] : [{ type: 'text', text: prompt }], response_format: { type: 'image', mime_type: 'image/png', aspect_ratio: opts.aspect || '3:4' } }, opts.signal);
       }
       const f = findImage(j); if (!f) { const why = textOf(j) || j?.candidates?.[0]?.finishReason || 'kein Bild'; throw err('no_image', 'Gemini hat kein Bild geliefert: ' + String(why).slice(0, 160)) }
       addCost(m); return { blob: fromB64(f.data, f.type), model: m, via };
