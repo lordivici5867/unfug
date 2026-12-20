@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Fundus</title>
+<title>Archive</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Fundus">
+<meta name="apple-mobile-web-app-title" content="Archive">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="theme-color" content="#ffffff">
 <link rel="apple-touch-icon" href="icon-180.png">
@@ -33,6 +33,7 @@ h1,h2,h3{margin:0;font-weight:400;line-height:1.05;letter-spacing:-.02em}
 
 .streak[hidden]{display:none!important}
 .hs{gap:6px}
+.favg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 10px}.fav{text-align:left}.fav .stage{border-radius:12px}.fav p{margin:6px 0 0;font:400 14px var(--sans)}
 .pk{gap:6px;margin-top:6px}.pk button{flex:0 0 60px;height:80px;border-radius:10px;overflow:hidden;background:var(--card);outline:2px solid transparent;outline-offset:1px}
 .pk button img{width:100%;height:100%;object-fit:cover}.pk button.on{outline-color:var(--ink)}
 .pk .mood{font:500 12px/1.2 var(--sans)}
@@ -74,7 +75,7 @@ details.cmp{margin-top:10px;text-align:center}details.cmp summary{cursor:pointer
 <div class="app">
 
 <style>
-.top{position:sticky;top:0;z-index:20;display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:8px;padding:calc(10px + env(safe-area-inset-top)) 16px 10px;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+.top{position:relative;z-index:20;display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:8px;padding:calc(10px + env(safe-area-inset-top)) 16px 10px;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
 .mark{font:600 17px/1 var(--sans);letter-spacing:.14em;grid-column:1}
 .streak{display:inline-flex;align-items:center;gap:6px;font:500 15px var(--sans);min-height:44px}
 .streak svg{width:18px;height:18px}
@@ -86,7 +87,7 @@ details.cmp{margin-top:10px;text-align:center}details.cmp summary{cursor:pointer
 </style>
 <header class="top">
   <button class="streak" data-a="go" data-v="profil" aria-label="Serie" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 4.0934 12.6879c-.3488.4185-.5232.6278-.5258.8046a.5.5 0 0 0 .1856.3964c.1375.1111.41.1111.9548.1111H12l-1 8 8.9065-10.6879c.3488-.4185.5232-.6278.5259-.8046a.5.5 0 0 0-.1857-.3964C20.1092 10 19.8368 10 19.292 10H12z"/></svg><b id="streakN">0</b></button>
-  <div class="mark">FUNDUS</div>
+  <div class="mark">ARCHIVE</div>
   <button class="lvl" data-a="go" data-v="profil" aria-label="Level und Profil"><span id="lvlName" class="mute"></span><span class="ring" id="ring" style="--p:0"><span id="lvlN">1</span></span></button>
 </header>
 
@@ -118,11 +119,11 @@ main{padding:0 16px 132px}
 .note{font-size:13px;color:var(--mute);margin-top:8px}
 </style>
 <main id="main" aria-live="polite">
-  <p class="note" style="padding-top:40px">Fundus lädt …</p>
+  <p class="note" style="padding-top:40px">Archive lädt …</p>
 </main>
 
 <style>
-.nav{position:fixed;z-index:30;bottom:calc(14px + env(safe-area-inset-bottom));left:16px;right:88px;max-width:420px;display:grid;grid-template-columns:repeat(4,1fr);align-items:center;gap:4px;padding:6px;border-radius:999px;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 8px 30px rgba(0,0,0,.10)}
+.nav{position:fixed;z-index:30;bottom:calc(14px + env(safe-area-inset-bottom));left:16px;right:88px;max-width:420px;display:grid;grid-template-columns:repeat(5,1fr);align-items:center;gap:2px;padding:6px;border-radius:999px;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 8px 30px rgba(0,0,0,.10)}
 .nav button{display:grid;place-items:center;height:48px;border-radius:999px;color:var(--ink)}
 .nav button.on{background:var(--card)}
 .nav svg{width:24px;height:24px}
@@ -133,6 +134,7 @@ main{padding:0 16px 132px}
   <button data-a="go" data-v="inspo" aria-label="Inspiration"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 22v-5m0-10V2M2 4.5h5m-5 15h5M13 3l-1.7 4.5c-.3.7-.4 1.1-.6 1.4a3 3 0 0 1-.7.7c-.3.2-.7.4-1.4.6L4 12l4.5 1.7c.7.3 1.1.4 1.4.6.3.2.5.5.7.7.2.3.4.7.6 1.4L13 21l1.7-4.5c.3-.7.4-1.1.6-1.4.2-.3.5-.5.7-.7.3-.2.7-.4 1.4-.6L22 12l-4.5-1.7c-.7-.3-1.1-.4-1.4-.6a3 3 0 0 1-.7-.7c-.2-.3-.4-.7-.6-1.4L13 3Z"/></svg></button>
   <button data-a="go" data-v="style" aria-label="Stylen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12l9.6 4.8c.2.1.3.1.4.1s.2 0 .4-.1L22 12M2 17l9.6 4.8c.2.1.3.1.4.1s.2 0 .4-.1L22 17M2 7l9.6-4.8c.2-.1.3-.1.4-.1s.2 0 .4.1L22 7l-9.6 4.8c-.2.1-.3.1-.4.1s-.2 0-.4-.1L2 7Z"/></svg></button>
   <button data-a="go" data-v="schrank" aria-label="Kleiderschrank"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3.5 3.5 6.2l1.7 4.4 1.8-.8V20.5h10V9.8l1.8.8 1.7-4.4L16 3.5c-.6 1.7-2.2 2.8-4 2.8S8.6 5.2 8 3.5Z"/></svg></button>
+  <button data-a="go" data-v="fav" aria-label="Favoriten"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-7-4.4-9-9a5 5 0 0 1 9-3 5 5 0 0 1 9 3c-2 4.6-9 9-9 9Z"/></svg></button>
   <button data-a="go" data-v="shop" aria-label="Shop"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8h12l-1 12H7L6 8Zm3 0V6.5a3 3 0 0 1 6 0V8"/></svg></button>
 </nav>
 <button class="btn gfab" data-a="add" aria-label="Hinzufügen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
@@ -434,7 +436,7 @@ const todayCh=()=>{const d=new Date();const doy=Math.floor((d-new Date(d.getFull
 const BADGES=[
  ['first','Erstes Teil','1 Teil im Schrank',()=>S.items.length>=1],
  ['ten','Kapsel','10 Teile im Schrank',()=>S.items.length>=10],
- ['thirty','Fundus','30 Teile im Schrank',()=>S.items.length>=30],
+ ['thirty','Archiv','30 Teile im Schrank',()=>S.items.length>=30],
  ['pin','Pin-Jägerin','Erste Inspo analysiert',()=>S.inspo.length>=1],
  ['pins','Moodboard','10 Pins analysiert',()=>S.inspo.length>=10],
  ['worn','Erster Look','Ein Outfit getragen',p=>st(p,'worn')>=1],
@@ -983,13 +985,13 @@ async function addPins(files){
 
 /* ---------- styling ---------- */
 function canStyle(){const a=active();const has=c=>a.some(i=>i.cat===c);return(has('top')&&has('bottom'))||has('kleid')}
-function outfitPrompt(){
+function outfitPrompt(one,avoid){
   const p=P();const b=BODY.find(x=>x[0]===p.body);
   let pool=active().filter(i=>fits(i));if(pool.length<6)pool=active();
   const lines=pool.slice(0,150).map(i=>[i.id,i.cat,(i.brand?i.brand+' ':'')+i.name+(+i.hcm>3?` (Länge ${i.hcm} cm)`:''),(i.colors||[]).map(c=>c.n).join('/'),i.pattern,i.material,(i.style||[]).join('/'),(i.seasons||[]).join('/'),'f'+i.formal,(i.statement?'statement':''),'getragen '+(i.worn||0)+'x',i.last?'zuletzt vor '+daysSince(i.last)+' T':'nie getragen',i.chance?'zweite Chance':''].join(' | ')).join('\n');
   const pin=S.inspo.find(x=>x.id===S.inspoSel);const mood=S.inspoSel==='__mood'&&S.inspo.length;
   const moodTxt=mood?`Moodboard (mehrere Pinterest-Pins, erkenne den gemeinsamen Stil und style 3 unterschiedliche Looks in diesem Stil):\n${S.inspo.slice(-12).map(x=>`- ${x.title}: ${x.vibe||''} Silhouette: ${x.silhouette||''}. Farben: ${(x.palette||[]).map(c=>c.n).join(', ')}. Teile: ${(x.pieces||[]).map(y=>y.desc).join('; ')}`).join('\n')}`:'';
-  return `Du bist eine erfahrene Stylistin. Stelle 3 verschiedene Outfits ausschließlich aus dem Kleiderschrank unten zusammen.
+  return `Du bist eine erfahrene Stylistin. Stelle ${one?'genau 1 Outfit':'3 verschiedene Outfits'} ausschließlich aus dem Kleiderschrank unten zusammen.${one?` Richtung für dieses Outfit: ${one}`:''}${avoid?.length?` Nimm eine andere Kombination als: ${avoid.join(' / ')}.`:''}
 Anlass: ${OCCN[S.occ]}. Saison: ${SEASN[S.season]} in Deutschland.${S.vibe?`\nGewünschter Look oder Stimmung: "${S.vibe}". Richte alle drei Outfits danach aus.`:''}
 Profil: Körperform ${b?b[1]+' ('+b[2]+')':'nicht angegeben'}; Größe ${p.height?p.height+' cm':'nicht angegeben'}; Stil ${(p.styles||[]).join(', ')||'offen'}; mag: ${p.likes||'–'}; trägt nie: ${p.avoid||'–'}.
 ${moodTxt}${pin?`Vorlage (bitte so nah wie möglich nachstylen): ${pin.title}. ${pin.vibe} Silhouette: ${pin.silhouette}. Farben: ${(pin.palette||[]).map(c=>c.n).join(', ')}. Teile: ${(pin.pieces||[]).map(x=>x.desc).join('; ')}. Regeln: ${(pin.rules||[]).join('; ')}.`:''}
@@ -1025,15 +1027,17 @@ async function generate(){
   if(S.busy)return;
   if(!canStyle()){toast('Füg zuerst ein Oberteil und eine Hose oder ein Kleid hinzu.');return}
   const msgs=['Schrank sichten','Farben abstimmen','Proportionen prüfen',`${SEASN[S.season]} checken`,'Looks stylen'];let m=0;
-  S.busy=msgs[0];S.results=[];S.slide=0;render();
+  S.busy=msgs[0];S.results=[];S.slide=0;S.genDone=false;render();
   tick=setInterval(()=>{m=(m+1)%msgs.length;S.busy=msgs[m];const el=$('#busyT');if(el)el.textContent=msgs[m]+' …'},1100);
   try{
-    if(S.sample){const v=await askJSON(outfitPrompt());const src=S.inspoSel||'';S.results=(v.outfits||[]).map(clean).filter(o=>o.ids.length>=2).slice(0,3).map(o=>({...o,src}))}
+    if(S.sample){const src=S.inspoSel||'';const dirs=['am nächsten an der Vorlage bzw. am klassischsten','lässiger, mit einem überraschenden Teil','mutiger, eher für den Abend'];const seen=new Set();
+      await Promise.all(dirs.map(async(d,k)=>{await new Promise(r=>setTimeout(r,k*250));try{const v=await askJSON(outfitPrompt(d),{modelTier:'default'});for(const o of (v.outfits||[]).map(clean).filter(o=>o.ids.length>=2)){const key=[...o.ids].sort().join();if(seen.has(key)||S.results.length>=3)continue;seen.add(key);S.results.push({...o,src});if(S.results.length===1){clearInterval(tick);S.busy=''}render()}}catch(e){if(aiErr(e))throw e;console.log(e)}}));
+      if(src==='__mood'&&S.results.length)LS.set('fundusMoodLooks',JSON.stringify({d:dstr(),occ:S.occ,r:S.results}))}
     if(!S.results.length)S.results=fallback();
     if(!S.results.length)toast('Dafür passt gerade nichts – probier eine andere Saison.');
     else{award(5,'Outfits gestylt','styled');if(S.inspoSel)toast('Pin als Vorlage genutzt')}
   }catch(e){if(!aiErr(e))toast('Das hat nicht geklappt. Nochmal versuchen?');S.results=fallback()}
-  clearInterval(tick);S.busy='';render();
+  clearInterval(tick);S.busy='';S.genDone=true;render();
 }
 
 /* ---------- wearing & saving ---------- */
@@ -1144,14 +1148,21 @@ function dmInit(){
   });
 }
 const dmIds=()=>{const d=dm();return [...new Set(dmSorted(d).filter(k=>dmItems(rcat(k)).length).map(k=>d.sel[k]||dmItems(rcat(k))[0].id))]};
+function vFav(){
+  const saved=[...S.outfits].sort((x,y)=>String(y.created).localeCompare(String(x.created)));
+  return `<div class="sec" style="margin-top:8px"><h1 class="vt">Favoriten</h1></div>
+${saved.length?`<div class="sec favg">${saved.map(o=>`<button class="fav" data-a="saved" data-id="${esc(o.id)}">${collage(o.ids,null,[],o.pos)}<p>${esc(o.title)}</p></button>`).join('')}</div>`:`<div class="empty sec">Tippe bei einem Look auf das Herz, dann landet er hier.</div>`}`;
+}
 function vRestyle(){
-  const pins=S.inspo,r=S.results,sel=S.inspoSel,src=r[0]?.src??sel;const pin=pins.find(x=>x.id===src);
-  return `<div class="sec" id="looks"><h2>Nachstylen</h2>
-<div class="hs pk"><button class="mood${sel==='__mood'?' on':''}" data-a="restyle" data-id="__mood">Mood<br>board</button>${[...pins].reverse().map(x=>`<button class="${sel===x.id?'on':''}" data-a="restyle" data-id="${esc(x.id)}" aria-label="${esc(x.title)} nachstylen"><img src="_blob/${esc(x.img)}" alt=""></button>`).join('')}</div>
+  const pins=S.inspo,sel=S.inspoSel;
+  if(!S.results.length&&!S.busy&&!S.moodTried){S.moodTried=true;try{const c=JSON.parse(LS.get('fundusMoodLooks')||'null');if(c&&c.d===dstr()&&c.r?.length){S.results=c.r.filter(o=>o.ids.every(id=>S.byId.has(id)));S.inspoSel='__mood'}}catch(e){}
+    if(!S.results.length&&S.sample&&canStyle()){S.inspoSel='__mood';setTimeout(generate,60)}}
+  const r=S.results,src=r[0]?.src??S.inspoSel;const pin=pins.find(x=>x.id===src);
+  return `<div class="sec" id="looks" style="margin-top:14px"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><h2 style="margin:0">${pin?'Nachgestylt':'Dein Moodboard heute'}</h2>${pin?`<button class="chip" data-a="restyle" data-id="__mood">Moodboard</button>`:`<button class="chip" data-a="restyle" data-id="__mood" ${S.busy?'disabled':''}>Neu</button>`}</div>
+${pin?`<div class="srcl"><img src="_blob/${esc(pin.img)}" alt=""><span><small class="mute">nach</small><b>${esc(pin.title)}</b></span></div>`:''}
 <div class="hs" style="margin-top:8px">${occChips()}</div></div>
-${S.busy?`<div class="sec"><div class="stage skel"></div><p class="mute">${esc(S.busy)} …</p></div>`:''}
-${!S.busy&&r.length?`<div class="sec srcl">${pin?`<img src="_blob/${esc(pin.img)}" alt=""><span><small class="mute">Nachgestylt nach</small><b>${esc(pin.title)}</b></span>`:src==='__mood'?`<span><small class="mute">Vorschläge aus</small><b>deinem Moodboard</b></span>`:`<span><b>Looks aus deinem Schrank</b></span>`}</div><div class="sec" style="margin-top:10px"><div class="car" id="car">${r.map((o,i)=>slide(o,i,r.length)).join('')}</div></div>`:''}
-${!S.busy&&!r.length?`<p class="mute sec" style="margin-top:10px">Tipp einen Pin oder „Moodboard“ an.</p>`:''}`;
+${r.length?`<div class="sec" style="margin-top:10px"><div class="car" id="car">${r.map((o,i)=>slide(o,i,r.length)).join('')}</div>${S.busy===''&&!S.genDone&&r.length<3?'<p class="mute" style="font-size:13px">Weitere Looks laden …</p>':''}</div>`:''}
+${S.busy&&!r.length?`<div class="sec"><div class="stage skel"></div><p class="mute">${esc(S.busy)} …</p></div>`:''}`;
 }
 function vStyle(){
   const pins=S.inspo;const r=S.results;
@@ -1202,8 +1213,9 @@ function vInspo(){
   return `
 <div class="sec" style="margin-top:12px;display:flex;justify-content:space-between;align-items:center;gap:12px"><h1 class="vt">Inspiration</h1><label class="btn ghost sm">${IC.plus}Pins<input type="file" accept="image/*" multiple data-file="pins" hidden></label></div>
 <div id="pprog" class="prog"></div>
+${pins.length?vRestyle():''}
 <div class="sec">${pins.length?`<div class="masonry">${[...pins].reverse().map(x=>`<button class="pin" data-a="pin" data-id="${esc(x.id)}"><img src="_blob/${esc(x.img)}" alt="" loading="lazy" style="aspect-ratio:${+x.w||3}/${+x.h||4}"><h3>${esc(x.title)}</h3><div class="dots">${(x.palette||[]).map(c=>`<i style="background:${esc(c.hex)}"></i>`).join('')}</div></button>`).join('')}</div>`:`<div class="empty">${S.loaded.inspo?'Noch keine Pins. Dein Moodboard startet hier.':'Wird geladen …'}</div>`}</div>
-${pins.length?vRestyle():''}`;
+`;
 }
 
 
@@ -1354,7 +1366,7 @@ function declSheet(){
 }
 
 /* ---------- render ---------- */
-const VIEWS={heute:vHeute,style:vStyleWrap,schrank:vSchrank,inspo:vInspo,shop:vShop,profil:vProfil};
+const VIEWS={heute:vHeute,style:vStyleWrap,schrank:vSchrank,inspo:vInspo,fav:vFav,shop:vShop,profil:vProfil};
 function renderChrome(){
   let b=$('#busy');if(S.pending.length&&S.view!=='schrank'){if(!b){b=document.createElement('button');b.id='busy';b.className='busy';b.dataset.a='go';b.dataset.v='schrank';document.querySelector('.app').append(b)}b.innerHTML=`<span class="ic">${IC.load}</span><span id="busyT2"></span>`;$('#busyT2').textContent=busyText()}else b?.remove();
   const p=P();const lv=level(p.xp);
@@ -1392,7 +1404,7 @@ const A={
     try{await FUNDUS.testKey();toast('Schlüssel funktioniert');setTimeout(()=>location.reload(),700)}catch(e){toast(e?.code==='bad_key'?'Google lehnt den Schlüssel ab.':e?.code==='budget'?'Schlüssel ok, aber kein Guthaben.':'Test ging nicht: '+(e?.message||'').slice(0,80));t.disabled=false;t.textContent='Speichern und testen'}},
   delkey:()=>{if(!confirm('Schlüssel von diesem Gerät entfernen?'))return;FUNDUS.setKey('');location.reload()},
   tier:t=>{LS.set(TIER_KEY,t.dataset.v);render()},
-  backup:async t=>{t.disabled=true;const l=t.textContent;t.textContent='Wird erstellt …';try{const b=await FUNDUS.exportAll();const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=`fundus-sicherung-${dstr()}.json`;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);LS.set('fundusLastBackup',dstr())}catch(e){toast('Sicherung ging nicht.')}t.disabled=false;t.textContent=l},
+  backup:async t=>{t.disabled=true;const l=t.textContent;t.textContent='Wird erstellt …';try{const b=await FUNDUS.exportAll();const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=`archive-sicherung-${dstr()}.json`;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);LS.set('fundusLastBackup',dstr())}catch(e){toast('Sicherung ging nicht.')}t.disabled=false;t.textContent=l},
   go:t=>go(t.dataset.v),
   close:closeSheet,
   celeOff:()=>$('#cele').classList.remove('on'),
