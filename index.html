@@ -1128,7 +1128,7 @@ function vInspo(){
 <p class="mute" style="margin:6px 0 0">Screenshots von Pinterest hochladen. Ich style sie aus deinem Schrank nach und zeige, was fehlt.</p><div id="pprog" class="prog"></div>
 ${dna.length?`<div class="sec card dna"><h3 style="font-size:24px">Deine Stil-DNA</h3><div class="sw2">${dna.map(c=>`<span><i style="background:${esc(c.hex)}"></i>${esc(c.n)}</span>`).join('')}</div>${Object.keys(words).length?`<p class="mute" style="margin:0">Taucht oft auf: ${esc(Object.entries(words).sort((a,b)=>b[1]-a[1]).slice(0,5).map(w=>w[0]).join(', '))}</p>`:''}</div>`:''}
 <div class="sec">${pins.length?`<div class="masonry">${[...pins].reverse().map(x=>`<button class="pin" data-a="pin" data-id="${esc(x.id)}"><img src="_blob/${esc(x.img)}" alt="" loading="lazy" style="aspect-ratio:${+x.w||3}/${+x.h||4}"><h3>${esc(x.title)}</h3><div class="dots">${(x.palette||[]).map(c=>`<i style="background:${esc(c.hex)}"></i>`).join('')}</div></button>`).join('')}</div>`:`<div class="empty">${S.loaded.inspo?'Noch keine Pins. Dein Moodboard startet hier.':'Wird geladen …'}</div>`}</div>
-${pins.length?`<div class="sec" id="looks"><h2>Aus deinem Schrank nachgestylt</h2><p class="mute" style="margin:-6px 0 0">Tipp einen Pin an und wähle „Nachstylen“.</p></div>${vStyle()}`:''}`;
+${pins.length?`<div class="sec" id="looks"><h2>Aus deinem Schrank nachgestylt</h2><p class="mute" style="margin:-6px 0 0">Tipp einen Pin an und wähle „Aus meinem Schrank nachstylen“.</p></div>${vStyle()}`:''}`;
 }
 
 
