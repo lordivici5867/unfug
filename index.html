@@ -1021,13 +1021,19 @@ async function addPins(files){
 
 /* ---------- styling ---------- */
 function canStyle(){const a=active();const has=c=>a.some(i=>i.cat===c);return(has('top')&&has('bottom'))||has('kleid')}
-function outfitPrompt(one,avoid){
+const sugUse=()=>{try{return JSON.parse(LS.get('fundusSugUse')||'{}')}catch(e){return{}}};
+function noteSug(ids){const u=sugUse();for(const id of ids)u[id]=(u[id]||0)+1;for(const k of Object.keys(u))if(!S.byId.has(k))delete u[k];LS.set('fundusSugUse',JSON.stringify(u))}
+function pickAnchors(n){const u=sugUse();let pool=active().filter(i=>['top','bottom','kleid','jacke','strumpf','schuhe'].includes(i.cat));const fp=pool.filter(i=>fits(i));if(fp.length>=6)pool=fp;
+  const w=pool.map(i=>({i,r:Math.random()*(1+(u[i.id]||0))}));w.sort((a,b)=>a.r-b.r);const out=[],cats=new Set();for(const x of w){if(out.length>=n)break;if(cats.has(x.i.cat)&&out.length<pool.length/2)continue;cats.add(x.i.cat);out.push(x.i)}return out}
+function outfitPrompt(one,avoid,anchor){
   const p=P();const b=BODY.find(x=>x[0]===p.body);
   let pool=active().filter(i=>fits(i));if(pool.length<6)pool=active();
+  pool=pool.slice().sort(()=>Math.random()-.5);if(anchor&&!pool.includes(anchor))pool.unshift(anchor);const use=sugUse();const often=Object.entries(use).sort((a,b)=>b[1]-a[1]).slice(0,6).filter(x=>x[1]>=3).map(x=>x[0]).filter(id=>S.byId.has(id)&&id!==anchor?.id);
   const lines=pool.slice(0,150).map(i=>[i.id,i.cat,(i.brand?i.brand+' ':'')+i.name+(+i.hcm>3?` (Länge ${i.hcm} cm)`:''),(i.colors||[]).map(c=>c.n).join('/'),i.pattern,i.material,(i.style||[]).join('/'),(i.seasons||[]).join('/'),'f'+i.formal,(i.statement?'statement':''),'getragen '+(i.worn||0)+'x',i.last?'zuletzt vor '+daysSince(i.last)+' T':'nie getragen',i.chance?'zweite Chance':''].join(' | ')).join('\n');
   const pin=S.inspo.find(x=>x.id===S.inspoSel);const mood=S.inspoSel==='__mood'&&S.inspo.length;
   const moodTxt=mood?`Moodboard (mehrere Pinterest-Pins, erkenne den gemeinsamen Stil und style 3 unterschiedliche Looks in diesem Stil):\n${S.inspo.slice(-12).map(x=>`- ${x.title}: ${x.vibe||''} Silhouette: ${x.silhouette||''}. Farben: ${(x.palette||[]).map(c=>c.n).join(', ')}. Teile: ${(x.pieces||[]).map(y=>y.desc).join('; ')}`).join('\n')}`:'';
   return `Du bist eine erfahrene Stylistin. Stelle ${one?'genau 1 Outfit':'3 verschiedene Outfits'} ausschließlich aus dem Kleiderschrank unten zusammen.${one?` Richtung für dieses Outfit: ${one}`:''}${avoid?.length?` Nimm eine andere Kombination als: ${avoid.join(' / ')}.`:''}
+${anchor?`Dieser Look MUSS dieses Teil enthalten und darum herum gebaut sein: ${anchor.id} (${anchor.name}).\n`:''}${often.length?`Diese Teile hast du zuletzt sehr oft vorgeschlagen, nimm sie nur, wenn es nicht anders geht: ${often.join(', ')}.\n`:''}Nutze die ganze Breite des Kleiderschranks, auch Teile, die selten kombiniert werden. Die Pinterest-Pins geben die Stimmung vor, nicht eine feste Teile-Auswahl.
 Anlass: ${OCCN[S.occ]}. Saison: ${SEASN[S.season]} in Deutschland.${S.vibe?`\nGewünschter Look oder Stimmung: "${S.vibe}". Richte alle drei Outfits danach aus.`:''}
 Profil: Körperform ${b?b[1]+' ('+b[2]+')':'nicht angegeben'}; Größe ${p.height?p.height+' cm':'nicht angegeben'}; Stil ${(p.styles||[]).join(', ')||'offen'}; mag: ${p.likes||'–'}; trägt nie: ${p.avoid||'–'}.
 ${moodTxt}${pin?`Vorlage (bitte so nah wie möglich nachstylen): ${pin.title}. ${pin.vibe} Silhouette: ${pin.silhouette}. Farben: ${(pin.palette||[]).map(c=>c.n).join(', ')}. Teile: ${(pin.pieces||[]).map(x=>x.desc).join('; ')}. Regeln: ${(pin.rules||[]).join('; ')}.`:''}
@@ -1035,7 +1041,7 @@ Regeln:
 - Nur IDs aus der Liste, jede ID höchstens einmal pro Outfit.
 - Jedes Outfit braucht eine Basis: Kleid ODER Oberteil plus Hose/Rock, dazu Schuhe, wenn vorhanden. Im Herbst und Winter eine Jacke, wenn vorhanden.
 - Sei mutig und modisch wie eine Stylistin aus einem Editorial, nicht brav: layere gern (Shirt unter Slipdress oder Trägerkleid, Langarm unter Tanktop oder Pullunder, Bluse unter Strick, Jacke oder Blazer darüber, Strumpfhose oder Socken als Akzent), kombiniere unerwartete Teile, Texturen und Längen. Meist 4 bis 7 Teile pro Look.
-- Strumpfhose passt zu Rock, Kleid oder Shorts.
+- Socken und Strumpfhosen gehören zum Styling: Wenn welche im Schrank sind, nimm in mindestens einen von drei Looks Socken oder Strumpfhose (Kategorie strumpf; Strumpfhose zu Rock, Kleid oder Shorts, auffällige oder Spitzensocken gern zu Loafern, Ballerinas oder Mary Janes). Fehlen passende, schlage sie in missing vor (z. B. weiße Rippsocken, Spitzensöckchen, schwarze Feinstrumpfhose 20 den, Strumpfhose in Bordeaux).
 - Saison und Anlass müssen passen, auch die Formalität (f1 leger bis f5 festlich).
 - Stylingregeln: höchstens drei Farben außer Neutralen, eine bewusste Proportion, ein bis zwei Statement-Teile, Materialien mischen, Schuhe passend zur Formalität, Silhouette zur Körperform ausbalancieren.
 - Bevorzuge Teile, die lange nicht oder nie getragen wurden, und Teile mit zweiter Chance.
@@ -1068,9 +1074,9 @@ async function generate(){
   S.busy=msgs[0];S.results=[];S.slide=0;S.genDone=false;render();
   tick=setInterval(()=>{m=(m+1)%msgs.length;S.busy=msgs[m];const el=$('#busyT');if(el)el.textContent=msgs[m]+' …'},1100);
   try{
-    if(S.sample){const src=S.inspoSel||'';const dirs=['am nächsten an der Vorlage bzw. am klassischsten','lässiger, mit einem überraschenden Teil','mutiger, eher für den Abend'];const seen=new Set();
-      await Promise.all(dirs.map(async(d,k)=>{await new Promise(r=>setTimeout(r,k*250));try{const v=await askJSON(outfitPrompt(d),{modelTier:'default'});for(const o of (v.outfits||[]).map(clean).filter(o=>o.ids.length>=2)){const key=[...o.ids].sort().join();if(seen.has(key)||S.results.length>=3)continue;seen.add(key);S.results.push({...o,src});if(S.results.length===1){clearInterval(tick);S.busy=''}render()}}catch(e){if(aiErr(e))throw e;console.log(e)}}));
-      if(src==='__mood'&&S.results.length)LS.set('fundusMoodLooks2',JSON.stringify({d:dstr(),occ:S.occ,r:S.results}))}
+    if(S.sample){const src=S.inspoSel||'';const dirs=['am nächsten an der Vorlage bzw. am klassischsten','lässiger, mit einem überraschenden Teil','mutiger, eher für den Abend'];const seen=new Set();const anc=src&&src!=='__mood'?[null,...pickAnchors(2)]:pickAnchors(3);
+      await Promise.all(dirs.map(async(d,k)=>{await new Promise(r=>setTimeout(r,k*250));try{const v=await askJSON(outfitPrompt(d,null,anc[k]),{modelTier:'default'});for(const o of (v.outfits||[]).map(clean).filter(o=>o.ids.length>=2)){const key=[...o.ids].sort().join();if(seen.has(key)||S.results.length>=3)continue;seen.add(key);noteSug(o.ids);S.results.push({...o,src});if(S.results.length===1){clearInterval(tick);S.busy=''}render()}}catch(e){if(aiErr(e))throw e;console.log(e)}}));
+      if(src==='__mood'&&S.results.length)LS.set('fundusMoodLooks3',JSON.stringify({d:dstr(),occ:S.occ,r:S.results}))}
     if(!S.results.length)S.results=fallback();
     if(!S.results.length)toast('Dafür passt gerade nichts – probier eine andere Saison.');
     else{award(5,'Outfits gestylt','styled');if(S.inspoSel)toast('Pin als Vorlage genutzt')}
@@ -1214,7 +1220,7 @@ ${saved.length?`<div class="sec favg">${saved.map(o=>`<button class="fav" data-a
 }
 function vRestyle(){
   const pins=S.inspo,sel=S.inspoSel;
-  if(!S.results.length&&!S.busy&&!S.moodTried){S.moodTried=true;try{const c=JSON.parse(LS.get('fundusMoodLooks2')||'null');if(c&&c.d===dstr()&&c.r?.length){S.results=c.r.filter(o=>o.ids.every(id=>S.byId.has(id)));S.inspoSel='__mood'}}catch(e){}
+  if(!S.results.length&&!S.busy&&!S.moodTried){S.moodTried=true;try{const c=JSON.parse(LS.get('fundusMoodLooks3')||'null');if(c&&c.d===dstr()&&c.r?.length){S.results=c.r.filter(o=>o.ids.every(id=>S.byId.has(id)));S.inspoSel='__mood'}}catch(e){}
     if(!S.results.length&&S.sample&&canStyle()){S.inspoSel='__mood';setTimeout(generate,60)}}
   const r=S.results,src=r[0]?.src??S.inspoSel;const pin=pins.find(x=>x.id===src);
   return `<div class="sec" id="looks" style="margin-top:14px"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><h2 style="margin:0">${pin?'Nachgestylt':'Dein Moodboard heute'}</h2>${pin?`<button class="chip" data-a="restyle" data-id="__mood">Moodboard</button>`:`<button class="chip" data-a="restyle" data-id="__mood" ${S.busy?'disabled':''}>Neu</button>`}</div>
