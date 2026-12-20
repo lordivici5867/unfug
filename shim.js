@@ -127,7 +127,7 @@
       await navigator.serviceWorker.register('sw.js', { scope: './' });
       if (!navigator.serviceWorker.controller) {
         await navigator.serviceWorker.ready;
-        if (!navigator.serviceWorker.controller) { if (!sessionStorage.getItem('fundusSwReload')) { sessionStorage.setItem('fundusSwReload', '1'); location.reload(); return new Promise(() => {}) } }
+
       }
       return true;
     } catch (e) { console.log('sw', e); return false }

@@ -1357,7 +1357,7 @@ function render(){
   if(ae&&ae.closest?.('#main')&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName)){renderChrome();return}
   $('#main').className='v-'+S.view;$('#main').innerHTML=(S.status?`<p class="note" style="margin-top:12px">${esc(S.status)}</p>`:'')+VIEWS[S.view]();
   renderChrome();
-  if(S.view==='style'&&S.mode==='dress')dmInit();
+  if(S.view==='style')dmInit();
   const car=$('#car');if(car){car.scrollLeft=S.slide*car.clientWidth;car.addEventListener('scroll',()=>{S.slide=Math.round(car.scrollLeft/car.clientWidth)},{passive:true})}
 }
 function go(v){if(!VIEWS[v]||v==='heute')v='inspo';if(v!=='schrank')S.sel=null;S.view=v;if(location.hash!=='#'+v)history.replaceState(null,'','#'+v);render();window.scrollTo(0,0)}
