@@ -32,7 +32,19 @@ h1,h2,h3{margin:0;font-weight:400;line-height:1.05;letter-spacing:-.02em}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 
 .streak[hidden]{display:none!important}
-.vt{font-size:30px;letter-spacing:-.03em;font-weight:500}
+.hs{gap:6px}
+.rv{display:grid;gap:10px}
+.rvh{display:flex;gap:10px;align-items:baseline;padding-right:48px}.rvh h2{font-size:24px;font-weight:500}
+.rvimg .rvswap{display:block;width:100%;height:min(42vh,380px);background:var(--tile);border-radius:14px;position:relative;overflow:hidden}
+.rvimg .rvswap img{width:100%;height:100%;object-fit:contain;padding:10px}
+.rvimg .rvswap small{position:absolute;left:10px;bottom:8px;font-size:12px;color:var(--mute)}
+.rvimg .it.wait .tile{height:min(42vh,380px);aspect-ratio:auto}
+.rvrow{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.rvrow select{flex:1;min-height:34px;border-radius:999px;border:0;background:var(--card);padding:0 12px;font:400 14px var(--sans)}
+.rvrow .chip svg{width:16px;height:16px}
+.rv .inp{min-height:38px;font-size:14px}
+.rvbtns{display:grid;grid-template-columns:auto 1fr;gap:8px;margin-top:4px}
+.vt{font-size:26px;letter-spacing:-.03em;font-weight:500}
 main.v-schrank .grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;margin:0 -16px}
 main.v-schrank .tile{border-radius:0;aspect-ratio:4/5}
 main.v-schrank .tile img{width:88%;height:88%}
@@ -81,7 +93,7 @@ main{padding:0 16px 132px}
 .hs{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:6px;margin:0 -16px;padding-inline:16px;scrollbar-width:none}
 .hs::-webkit-scrollbar{display:none}
 .hs>*{flex:none;scroll-snap-align:start}
-.chip{position:relative;min-height:34px;padding:0 13px;border:1px solid var(--line);border-radius:999px;background:var(--card);font:500 14px var(--sans);display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.chip{position:relative;min-height:30px;padding:0 11px;border:0;border-radius:999px;background:var(--card);font:400 13px var(--sans);display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
 .chip::after{content:"";position:absolute;inset:-5px 0}
 .chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .chip small{font-size:13px;opacity:.6}
@@ -537,7 +549,7 @@ function applyGains(c,k){
   g.putImageData(id,0,0);return c;
 }
 // Regler: temp -1 (wärmer) bis 1 (kühler), ex -1 bis 1 (heller)
-const sliderGains=(temp,ex)=>{const t=Math.max(-1,Math.min(1,+temp||0)),e=Math.pow(2,Math.max(-1,Math.min(1,+ex||0))*.9);return[(1-.32*t)*e,(1-.05*Math.abs(t))*e,(1+.42*t)*e]};
+const sliderGains=(temp,ex,tint=0)=>{const t=Math.max(-1,Math.min(1,+temp||0)),g=Math.max(-1,Math.min(1,+tint||0)),e=Math.pow(2,Math.max(-1,Math.min(1,+ex||0))*.9);return[(1-.32*t)*(1+.12*g)*e,(1-.05*Math.abs(t))*(1-.3*g)*e,(1+.42*t)*(1+.12*g)*e]};
 // Weißabgleich: ist der entfernte Hintergrund in Wahrheit weiß oder grau, wird sein Farbstich exakt herausgerechnet; sonst gilt die Einschätzung der KI
 function whiteBalance(c,ma,light){
   light=light||{};const d=c.getContext('2d',{willReadFrequently:true}).getImageData(0,0,c.width,c.height).data;let r=0,gr=0,b=0,n=0;
@@ -709,6 +721,7 @@ async function aiOrient(bmp){
 /* ---------- Produktbild mit Gemini (wie „Prettify“) ---------- */
 const TIER_KEY='fundusTier';
 function pickTier(info){const t=LS.get(TIER_KEY)||'auto';if(t==='lite'||t==='pro')return t;const txt=`${info?.pattern||''} ${info?.material||''} ${info?.name||''}`;return /floral|print|andere|spitze|spitzen|mesh|tüll|tuell|häkel|haekel|lace|paillett|stick|transparent|netz/i.test(txt)?'pro':'lite'}
+function cutPrompt(info){return `Cut out exactly this item${info?.name?` (${info.name})`:''} from the photo and place it upright and centered on one perfectly uniform flat very light warm grey background, exactly #F1F1F0, with a generous margin and no shadow, floor, hands or other objects. Keep the item as it really is in the photo: same shape, proportions, colors, fabric, print and details; do not redesign, beautify or invent anything. Only remove the background, straighten it and neutralize any yellow or blue color cast from the lighting.`}
 function productPrompt(cat,info,hint){
   const view={schuhe:'Show the pair of shoes side by side in a clean three-quarter front view.',strumpf:'Show the item laid flat, front view; if it is a pair (socks), show both side by side.',tasche:'Show the bag standing upright, front view, handle or strap arranged neatly above it.',accessoire:'Show the item centered, front view.'}[cat]||'Show the garment laid perfectly flat in a front view (flat-lay, ghost mannequin style), perfectly symmetrical and straight, collar or waistband at the top, sleeves or legs arranged neatly and naturally.';
   return `Turn this photo into a professional online-shop product photo of exactly this item${info?.name?` (${info.name})`:''}. ${view} Wrinkle-free and crisp, upright, centered with a generous even margin, the whole item fully visible. Soft, even, neutral daylight studio lighting with true-to-life colors; remove any yellow, orange or blue color cast from the original photo. Background: one perfectly uniform flat very light warm grey, exactly #F1F1F0, no gradient, no texture, no floor, no wood, no shadow, no props, no hanger, no hands, no person, no text, no watermark. Preserve the item exactly: same shape, cut, length, proportions, neckline, sleeve length, colors, fabric texture, sheerness, print and pattern with the same motifs, scale and placement, stitching, seams, buttons, zippers, ties, labels and logos. Do not add, remove or invent anything.${hint?` Correction from the owner, follow it carefully: ${hint}`:''}`;
@@ -743,13 +756,13 @@ function flatBg(src){
   const pd=Math.round(Math.max(w,h)*.02);x0=Math.max(0,x0-pd);y0=Math.max(0,y0-pd);x1=Math.min(w-1,x1+pd);y1=Math.min(h-1,y1+pd);
   const o=document.createElement('canvas');o.width=x1-x0+1;o.height=y1-y0+1;const og=o.getContext('2d');og.fillStyle='#f1f1f0';og.fillRect(0,0,o.width,o.height);og.drawImage(c,x0,y0,o.width,o.height,0,0,o.width,o.height);return o;
 }
-async function makeProduct(bmp,info,cat,onp,hint='',tier=''){
+async function makeProduct(bmp,info,cat,onp,hint='',tier='',cutOnly=false){
   if(window.FUNDUS?.hasKey()){
     tier=tier||pickTier(info);
     try{
       onp?.(tier==='pro'?'Produktbild wird erzeugt (Pro) …':'Produktbild wird erzeugt …');
       const src=await blobOf(toCanvas(bmp,1536),.9);
-      const g=await FUNDUS.genImage(src,productPrompt(cat,info,hint),tier);
+      const g=await FUNDUS.genImage(src,cutOnly?cutPrompt(info):productPrompt(cat,info,hint),tier);
       onp?.('Wird freigestellt …');
       const im=await createImageBitmap(g.blob);
       const hx=(info?.colors?.[0]?.hex||'').replace('#','');const lum=hx.length===6?(.299*parseInt(hx.slice(0,2),16)+.587*parseInt(hx.slice(2,4),16)+.114*parseInt(hx.slice(4,6),16)):0;
@@ -776,10 +789,10 @@ async function regenItem(id,mode){
   S.genBusy=id;const back=()=>S.inReview?reviewSheet():itemSheet(id);back();
   try{
     const bmp=await origBmp(i);const say=t=>{const el=$('#pstepg');if(el)el.textContent=t.replace(' …','')};
-    const ph=mode==='orig'?await processPhoto(bmp,await aiOrient(bmp),say,i.cat):await makeProduct(bmp,i,i.cat,say,hint,mode==='pro'?'pro':'');
+    const ph=mode==='orig'?(window.FUNDUS?.hasKey()?await makeProduct(bmp,i,i.cat,say,'','lite',true):await processPhoto(bmp,await aiOrient(bmp),say,i.cat)):await makeProduct(bmp,i,i.cat,say,hint,mode==='pro'?'pro':'');
     const up=await S.assets.upload(ph.blob);const old=i.img;const patch={img:up.id,cut:ph.cut,gen:ph.gen||''};
     await col('items').doc(i.id).update(patch);if(S.revObj[id])S.revObj[id]={...S.revObj[id],...patch};
-    if(old)S.assets.delete(old).catch(()=>{});toast(mode==='orig'?'Original freigestellt':'Neues Produktbild');
+    if(old)S.assets.delete(old).catch(()=>{});toast(mode==='orig'?'Freigestellt':'Neues Produktbild');
   }catch(e){console.log(e);toast('Das hat nicht geklappt.')}
   S.genBusy=null;back();
 }
@@ -841,15 +854,13 @@ const curItem=id=>S.byId.get(id)||S.revObj[id];
 function reviewSheet(){
   const id=S.review[S.revI];const i=curItem(id);
   if(!i){S.review=[];closeSheet();toast('Alles geprüft');return}
-  openSheet(`<p class="mute" style="margin:6px 0 0">Prüfen · ${S.revI+1} von ${S.review.length}</p><h2 style="font-size:30px;margin:4px 0 12px">Passt das so?</h2>
-<div id="revTile">${S.genBusy===id?waitHtml('_blob/'+(i.orig||i.img),'Produktbild wird erzeugt','g'):S.rotBusy?waitHtml('_blob/'+i.img,'Wird gedreht'):`<div class="tile" style="max-width:300px;margin:0 auto"><img src="_blob/${esc(i.img)}" alt="${esc(i.name)}"></div>`}</div>
-${i.orig&&S.genBusy!==id?`<details class="cmp"><summary>Mit deinem Foto vergleichen</summary><div class="tile" style="max-width:300px;margin:8px auto 0"><img src="_blob/${esc(i.orig)}" alt="Dein Originalfoto"></div></details>`:''}
-<p style="text-align:center;margin:10px 0 0"><b>${esc(i.name)}</b></p>
-<div class="rotrow"><button class="btn ghost sm" data-a="rot" data-id="${esc(id)}" data-deg="-90" aria-label="90 Grad nach links drehen">${IC.rotL}90°</button><button class="btn ghost sm" data-a="rot" data-id="${esc(id)}" data-deg="180" aria-label="Auf den Kopf drehen">180°</button><button class="btn ghost sm" data-a="rot" data-id="${esc(id)}" data-deg="90" aria-label="90 Grad nach rechts drehen">${IC.rotR}90°</button></div>
-<div class="field"><label for="rv-cat">Kategorie</label><select id="rv-cat">${CATS.map(([k,n])=>`<option value="${k}" ${i.cat===k?'selected':''}>${n}</option>`).join('')}</select></div>
-${i.orig&&window.FUNDUS?.hasKey()?`<div class="field" style="margin-top:12px"><label for="rv-hint">Stimmt etwas nicht? (optional)</label><input id="rv-hint" placeholder="z. B. Ärmel sind länger, Blumen größer"></div>
-<div class="row" style="gap:8px;margin-top:8px;flex-wrap:wrap"><button class="btn ghost sm" data-a="regen" data-id="${esc(id)}" ${S.genBusy?'disabled':''}>Nochmal</button><button class="btn ghost sm" data-a="regenpro" data-id="${esc(id)}" ${S.genBusy?'disabled':''}>Nochmal in Pro</button><button class="btn ghost sm" data-a="useorig" data-id="${esc(id)}" ${S.genBusy?'disabled':''}>Mein Foto nehmen</button></div>`:''}
-<div style="display:grid;gap:8px;margin-top:14px"><button class="btn" data-a="revok" data-id="${esc(id)}" ${S.genBusy?'disabled':''}>${S.revI<S.review.length-1?'Passt, nächstes Teil':'Passt, fertig'}</button><button class="btn ghost" data-a="revedit" data-id="${esc(id)}" style="border-color:var(--line)">Mehr bearbeiten</button></div>`);
+  const busy=S.genBusy?'disabled':'',gem=i.orig&&window.FUNDUS?.hasKey();
+  openSheet(`<div class="rv"><div class="rvh"><h2>Passt das so?</h2><span class="mute">${S.revI+1} / ${S.review.length}</span></div>
+<div id="revTile" class="rvimg">${S.genBusy===id?waitHtml('_blob/'+(i.orig||i.img),'Produktbild wird erzeugt','g'):S.rotBusy?waitHtml('_blob/'+i.img,'Wird gedreht'):`<button class="rvswap" data-a="rvflip" aria-label="Mit deinem Foto vergleichen"><img src="_blob/${esc(S.rvOrig&&i.orig?i.orig:i.img)}" alt="${esc(i.name)}">${i.orig?`<small>${S.rvOrig?'Dein Foto':'Tippen: dein Foto'}</small>`:''}</button>`}</div>
+<div class="rvrow"><select id="rv-cat" aria-label="Kategorie">${CATS.map(([k,n])=>`<option value="${k}" ${i.cat===k?'selected':''}>${n}</option>`).join('')}</select><button class="chip" data-a="rot" data-id="${esc(id)}" data-deg="-90" aria-label="Nach links drehen">${IC.rotL}</button><button class="chip" data-a="rot" data-id="${esc(id)}" data-deg="90" aria-label="Nach rechts drehen">${IC.rotR}</button></div>
+${gem?`<input id="rv-hint" class="inp" placeholder="Was stimmt nicht? (optional)">
+<div class="rvrow"><button class="chip" data-a="regen" data-id="${esc(id)}" ${busy}>Nochmal</button><button class="chip" data-a="regenpro" data-id="${esc(id)}" ${busy}>In Pro</button><button class="chip" data-a="useorig" data-id="${esc(id)}" ${busy}>Nur freistellen</button></div>`:''}
+<div class="rvbtns"><button class="btn ghost sm" data-a="revedit" data-id="${esc(id)}">Bearbeiten</button><button class="btn" data-a="revok" data-id="${esc(id)}" ${busy}>${S.revI<S.review.length-1?'Passt, weiter':'Passt'}</button></div></div>`);
   S.inReview=true;
 }
 async function rotateItem(id,deg){
@@ -918,7 +929,7 @@ async function loadAdj(id){
 function drawAdj(){
   const c=$('#adjC');if(!c||!S.adj)return;const b=S.adj.base;c.width=b.width;c.height=b.height;
   const g=c.getContext('2d',{willReadFrequently:true});g.clearRect(0,0,c.width,c.height);g.drawImage(b,0,0);
-  applyGains(c,sliderGains(($('#adjT')?.value||0)/100,($('#adjE')?.value||0)/100));
+  applyGains(c,sliderGains(($('#adjT')?.value||0)/100,($('#adjE')?.value||0)/100,($('#adjG')?.value||0)/100));
 }
 async function loadCln(id){
   const i=curItem(id);const c=$('#clnC');if(!i||!c)return;
@@ -1056,9 +1067,10 @@ ${setup?`<div class="sec card slim"><div><h3>${a.length} von 12 Teilen im Schran
 
 const DMN={jacke:'Jacke',top:'Oberteil',kleid:'Kleid',bottom:'Unterteil',strumpf:'Strumpfhose',schuhe:'Schuhe',tasche:'Tasche',accessoire:'Accessoire'};
 const DM_H={jacke:150,top:150,kleid:270,bottom:210,strumpf:140,schuhe:90,tasche:100,accessoire:80};
-const HCM_DEF={jacke:72,top:60,kleid:100,bottom:100,strumpf:85,schuhe:14,tasche:28,accessoire:18},PXCM=2.4;
+const _pxcm=()=>Math.max(2.4,Math.min(3.6,(innerHeight-250)/190));
+const HCM_DEF={jacke:72,top:60,kleid:100,bottom:100,strumpf:85,schuhe:14,tasche:28,accessoire:18};let PXCM=2.4;
 const hcmOf=i=>(+i.hcm>3?+i.hcm:HCM_DEF[i.cat]||50);
-const rowH=c=>Math.min(320,Math.max(['schuhe','tasche','accessoire'].includes(c)?70:40,Math.round(Math.max(...dmItems(c).map(hcmOf),10)*PXCM))+6);
+const rowH=c=>Math.min(420,Math.max(['schuhe','tasche','accessoire'].includes(c)?70:40,Math.round(Math.max(...dmItems(c).map(hcmOf),10)*PXCM))+6);
 let sizeQ=false;
 async function ensureSizes(){
   if(sizeQ)return;sizeQ=true;
@@ -1076,7 +1088,7 @@ function dm(){
 }
 const dmItems=cat=>active().filter(i=>i.cat===cat).sort((a,b)=>(fits(b)-fits(a))||((a.worn||0)-(b.worn||0)));
 function vStyleWrap(){
-  return `<div class="sec" style="margin-top:12px"><h1 class="vt">Stylen</h1><p class="mute" style="margin:6px 0 0">Wisch durch deine Teile, wie bei Clueless.</p></div>`+vDress();
+  return `<div class="sec" style="margin-top:8px"><h1 class="vt">Stylen</h1></div>`+vDress();
   return `<div class="sec" style="margin-top:12px"><h1 style="font-size:44px;letter-spacing:-.04em">Style mich</h1><div class="seg" role="tablist"><button role="tab" aria-selected="${S.mode!=='dress'}" class="${S.mode!=='dress'?'on':''}" data-a="mode" data-v="ki">KI-Looks</button><button role="tab" aria-selected="${S.mode==='dress'}" class="${S.mode==='dress'?'on':''}" data-a="mode" data-v="dress">Dress Me</button></div></div>`+(S.mode==='dress'?vDress():vStyle());
 }
 const rcat=k=>String(k).split('#')[0];
@@ -1085,15 +1097,14 @@ const dmSorted=d=>{const r=d.rows.slice().sort((x,y)=>DM_ORDER.indexOf(rcat(x))-
   const jk=r.filter(k=>rcat(k)==='jacke'&&d.over?.[k]);if(!jk.length)return r;const rest=r.filter(k=>!jk.includes(k));
   let at=-1;rest.forEach((k,i)=>{if(['top','kleid'].includes(rcat(k)))at=i});if(at<0)return r;rest.splice(at+1,0,...jk);return rest};
 function vDress(){
-  setTimeout(ensureSizes,300);const d=dm();d.over=d.over||{};const rows=dmSorted(d);
+  PXCM=_pxcm();setTimeout(ensureSizes,300);const d=dm();d.over=d.over||{};const rows=dmSorted(d);
   return `<div class="hs" style="margin-top:12px">${DM_ORDER.map(c=>`<button class="chip${d.rows.includes(c)?' on':''}" data-a="layer" data-v="${c}">${DMN[c]}</button>`).join('')}</div>
 <div class="dm">${rows.map((k,ri)=>{const c=rcat(k),it=dmItems(c),extra=k.includes('#');
   if(!it.length)return `<div class="dmrow" style="height:${Math.min(DM_H[c],84)}px"><button class="dmadd" data-a="add">${IC.plus}${DMN[c]} hinzufügen</button></div>`;
   const H=rowH(c);return `<div class="dmrow${d.over[k]&&ri?' over':''} dm-${c}" style="height:${H}px;--h:${H}px;z-index:${d.over[k]?10+ri:1}"><div class="dmsc" data-cat="${esc(k)}">${it.map(i=>`<div class="dmit" data-id="${esc(i.id)}"><img src="_blob/${esc(i.img)}" alt="${esc(i.name)}" loading="lazy" draggable="false" style="height:${Math.round(Math.max(hcmOf(i)*PXCM,["schuhe","tasche","accessoire"].includes(i.cat)?64:0))}px"></div>`).join('')}</div>
 <div class="dmtools">${ri||c==='jacke'?`<button class="dmt${d.over[k]?' on':''}" data-a="dmover" data-v="${esc(k)}" aria-pressed="${!!d.over[k]}" aria-label="${c==='jacke'?'Über das Oberteil legen':'Über das Teil darüber legen'}">${IC.layers}</button>`:''}<button class="dmt" data-a="dmdup" data-v="${esc(c)}" aria-label="Noch eine Ebene ${DMN[c]}">${IC.plus}</button>${extra?`<button class="dmt" data-a="dmdel" data-v="${esc(k)}" aria-label="Ebene entfernen">${IC.x||'×'}</button>`:''}</div>
 <button class="dmpin${d.pin[k]?' on':''}" data-a="dmpin" data-v="${esc(k)}" aria-label="${DMN[c]} festhalten" aria-pressed="${!!d.pin[k]}">${IC.pin}</button></div>`}).join('')}</div>
-<div class="dmbar"><button class="btn ghost sm" data-a="shuffle">${IC.shuffle}Mischen</button><button class="heart" data-a="dmsave" aria-label="Look merken">${IC.heart}</button><button class="btn sm" data-a="dmwear">Heute getragen</button></div>
-<p class="note">Wisch durch jede Reihe. Mit + legst du eine weitere Ebene derselben Art an, mit dem Ebenen-Symbol legst du eine Reihe über die darüber, zum Beispiel die Jacke übers Shirt.</p>`;
+<div class="dmbar"><button class="btn ghost sm" data-a="shuffle">${IC.shuffle}Mischen</button><button class="heart" data-a="dmsave" aria-label="Look merken">${IC.heart}</button><button class="btn sm" data-a="dmwear">Heute getragen</button></div>`;
 }
 function dmInit(){
   const mark=(sc,i)=>[...sc.children].forEach((x,k)=>x.classList.toggle('cur',k===i));
@@ -1153,10 +1164,9 @@ function vInspo(){
   const words={};for(const x of pins)for(const r of x.pieces||[]){const w=r.desc.split(' ')[0];if(w.length>3)words[w]=(words[w]||0)+1}
   return `
 <div class="sec" style="margin-top:12px;display:flex;justify-content:space-between;align-items:center;gap:12px"><h1 class="vt">Inspiration</h1><label class="btn ghost sm">${IC.plus}Pins<input type="file" accept="image/*" multiple data-file="pins" hidden></label></div>
-<p class="mute" style="margin:6px 0 0">Screenshots von Pinterest hochladen. Ich style sie aus deinem Schrank nach und zeige, was fehlt.</p><div id="pprog" class="prog"></div>
-${dna.length?`<div class="sec card dna"><h3 style="font-size:24px">Deine Stil-DNA</h3><div class="sw2">${dna.map(c=>`<span><i style="background:${esc(c.hex)}"></i>${esc(c.n)}</span>`).join('')}</div>${Object.keys(words).length?`<p class="mute" style="margin:0">Taucht oft auf: ${esc(Object.entries(words).sort((a,b)=>b[1]-a[1]).slice(0,5).map(w=>w[0]).join(', '))}</p>`:''}</div>`:''}
+<div id="pprog" class="prog"></div>
 <div class="sec">${pins.length?`<div class="masonry">${[...pins].reverse().map(x=>`<button class="pin" data-a="pin" data-id="${esc(x.id)}"><img src="_blob/${esc(x.img)}" alt="" loading="lazy" style="aspect-ratio:${+x.w||3}/${+x.h||4}"><h3>${esc(x.title)}</h3><div class="dots">${(x.palette||[]).map(c=>`<i style="background:${esc(c.hex)}"></i>`).join('')}</div></button>`).join('')}</div>`:`<div class="empty">${S.loaded.inspo?'Noch keine Pins. Dein Moodboard startet hier.':'Wird geladen …'}</div>`}</div>
-${pins.length?`<div class="sec" id="looks"><h2>Aus deinem Schrank nachgestylt</h2><p class="mute" style="margin:-6px 0 0">Tipp einen Pin an und wähle „Aus meinem Schrank nachstylen“.</p></div>${vStyle()}`:''}`;
+${pins.length?`<div class="sec" id="looks"><h2>Nachgestylt</h2></div>${vStyle()}`:''}`;
 }
 
 
@@ -1234,13 +1244,14 @@ const tipsHtml=()=>`<ul class="tips" style="margin-top:10px"><li><b>Tageslicht s
 function itemSheet(id){
   const i=S.byId.get(id);if(!i)return;S.inReview=false;
   openSheet(`${S.rotBusy?`<div style="max-width:280px;margin:6px auto 0">${waitHtml('_blob/'+i.img,'Wird gedreht')}</div>`:`<div class="tile" style="max-width:280px;margin:6px auto 0"><img src="_blob/${esc(i.img)}" alt=""></div>`}
-<div class="row" style="justify-content:center;margin-top:10px">${i.orig&&window.FUNDUS?.hasKey()?`<button class="btn sm" data-a="regen" data-id="${esc(i.id)}" ${S.genBusy?'disabled':''}>Neues Produktbild</button><button class="btn ghost sm" data-a="useorig" data-id="${esc(i.id)}" ${S.genBusy?'disabled':''}>Mein Foto nehmen</button>`:i.orig||!i.cut?`<button class="btn sm" data-a="recut" data-id="${esc(i.id)}">${i.cut?'Neu freistellen':'Freistellen und optimieren'}</button>`:`<label class="btn sm">Neu freistellen<input type="file" accept="image/*" data-file="replace" data-id="${esc(i.id)}" hidden></label>`}<label class="btn ghost sm">Foto ersetzen<input type="file" accept="image/*" data-file="replace" data-id="${esc(i.id)}" hidden></label></div><p class="note" id="cutM" style="text-align:center"></p>
+<div class="row" style="justify-content:center;margin-top:10px">${i.orig&&window.FUNDUS?.hasKey()?`<button class="btn sm" data-a="regen" data-id="${esc(i.id)}" ${S.genBusy?'disabled':''}>Neues Produktbild</button><button class="btn ghost sm" data-a="useorig" data-id="${esc(i.id)}" ${S.genBusy?'disabled':''}>Nur freistellen</button>`:i.orig||!i.cut?`<button class="btn sm" data-a="recut" data-id="${esc(i.id)}">${i.cut?'Neu freistellen':'Freistellen und optimieren'}</button>`:`<label class="btn sm">Neu freistellen<input type="file" accept="image/*" data-file="replace" data-id="${esc(i.id)}" hidden></label>`}<label class="btn ghost sm">Foto ersetzen<input type="file" accept="image/*" data-file="replace" data-id="${esc(i.id)}" hidden></label></div><p class="note" id="cutM" style="text-align:center"></p>
 <div class="rotrow" style="margin-bottom:12px"><button class="btn ghost sm" data-a="rot" data-id="${esc(i.id)}" data-deg="-90" aria-label="90 Grad nach links drehen">${IC.rotL}90°</button><button class="btn ghost sm" data-a="rot" data-id="${esc(i.id)}" data-deg="180" aria-label="Auf den Kopf drehen">180°</button><button class="btn ghost sm" data-a="rot" data-id="${esc(i.id)}" data-deg="90" aria-label="90 Grad nach rechts drehen">${IC.rotR}90°</button></div>
 <div class="paste" contenteditable="true" spellcheck="false" role="textbox" aria-label="Bild einfügen" data-paste="${esc(i.id)}">Bild einfügen: hier tippen, dann „Einfügen“</div>
 ${i.cut?`<details class="adj cln card" style="padding:4px 16px 14px;margin-top:4px" data-id="${esc(i.id)}"><summary>Bodenreste und Störendes entfernen</summary><div class="row" style="margin:2px 0 8px"><button class="chip${S.clnMode!=='piece'?' on':''}" data-a="clnmode" data-v="wand">Farbfläche</button><button class="chip${S.clnMode==='piece'?' on':''}" data-a="clnmode" data-v="piece">Ganzes Stück</button></div><p class="mute" style="margin:0 0 6px;font-size:14px">Tippe auf Bodenreste oder alles, was nicht zum Teil gehört.</p><canvas id="clnC" aria-label="Bild zum Antippen" style="touch-action:manipulation;cursor:crosshair"></canvas><div class="row" style="margin-top:10px"><button class="btn ghost sm" data-a="clnundo">Rückgängig</button><button class="btn sm" data-a="clnsave" data-id="${esc(i.id)}">Übernehmen</button></div></details>`:''}
 <details class="adj card" style="padding:4px 16px 14px;margin-top:8px" data-id="${esc(i.id)}"><summary>Farbe und Licht korrigieren</summary>
 <canvas id="adjC" aria-label="Vorschau"></canvas>
 <label class="lab" for="adjT">Farbtemperatur</label><input type="range" id="adjT" min="-100" max="100" value="0"><div class="ends"><span>wärmer</span><span>kühler</span></div>
+<label class="lab" for="adjG">Farbton</label><input type="range" id="adjG" min="-100" max="100" value="0"><div class="ends"><span>grüner</span><span>magenta</span></div>
 <label class="lab" for="adjE">Helligkeit</label><input type="range" id="adjE" min="-100" max="100" value="0"><div class="ends"><span>dunkler</span><span>heller</span></div>
 <div class="row" style="margin-top:10px"><button class="btn ghost sm" data-a="adjauto" data-id="${esc(i.id)}" ${S.sample&&S.imgAI?'':'disabled'}>Automatisch</button><button class="btn sm" data-a="adjsave" data-id="${esc(i.id)}">Übernehmen</button></div></details>
 <div class="field"><label for="in-name">Name</label><input id="in-name" value="${esc(i.name)}"></div>
@@ -1313,6 +1324,7 @@ addEventListener('hashchange',()=>{const v=location.hash.slice(1);if(VIEWS[v]&&v
 
 /* ---------- actions ---------- */
 const A={
+  rvflip:()=>{S.rvOrig=!S.rvOrig;reviewSheet()},
   imgtest:async t=>{const r=$('#imgtestR');t.disabled=true;r.textContent='Ich teste die Bild-KI … (ca. 3 Cent)';
     const c=document.createElement('canvas');c.width=512;c.height=640;const g=c.getContext('2d');g.fillStyle='#b5651d';g.fillRect(0,0,512,640);g.fillStyle='#1f4e8c';g.beginPath();g.moveTo(160,80);g.lineTo(352,80);g.lineTo(470,200);g.lineTo(410,260);g.lineTo(370,220);g.lineTo(370,580);g.lineTo(142,580);g.lineTo(142,220);g.lineTo(102,260);g.lineTo(42,200);g.closePath();g.fill();
     try{const b=await blobOf(c,.9);const x=await FUNDUS.genImage(b,productPrompt('top',{name:'Blaues T-Shirt'},''),'lite');LS.set('fundusLastErr',null);r.innerHTML='';const im=document.createElement('img');im.src=URL.createObjectURL(x.blob);im.style.cssText='width:100%;max-width:240px;border-radius:12px;display:block;margin:8px 0';const p=document.createElement('span');p.textContent='Funktioniert mit '+x.model+'.';r.append(p,im)}
@@ -1401,14 +1413,14 @@ const A={
     t.disabled=false;t.textContent=l;
   },
   adjsave:async t=>{
-    const i=curItem(t.dataset.id);if(!i||!S.adj||needDb())return;const temp=$('#adjT').value/100,ex=$('#adjE').value/100;
-    if(!temp&&!ex){toast('Nichts verändert');return}
+    const i=curItem(t.dataset.id);if(!i||!S.adj||needDb())return;const temp=$('#adjT').value/100,ex=$('#adjE').value/100,tint=($('#adjG')?.value||0)/100;
+    if(!temp&&!ex&&!tint){toast('Nichts verändert');return}
     t.disabled=true;t.textContent='Wird gespeichert …';
-    try{const c=applyGains(toCanvas(S.adj.bmp,1200),sliderGains(temp,ex));const up=await S.assets.upload(i.cut?await alphaBlob(c):await blobOf(c));const old=i.img;
+    try{const c=applyGains(toCanvas(S.adj.bmp,1200),sliderGains(temp,ex,tint));const up=await S.assets.upload(i.cut?await alphaBlob(c):await blobOf(c));const old=i.img;
       await col('items').doc(i.id).update({img:up.id});if(old)S.assets.delete(old).catch(()=>{});S.adj=null;toast('Farbe korrigiert');closeSheet()}
     catch(e){console.log(e);toast('Speichern hat nicht geklappt.');t.disabled=false;t.textContent='Übernehmen'}
   },
-  revok:async t=>{const id=t.dataset.id;const i=curItem(id);const c=$('#rv-cat')?.value;if(i&&c&&c!==i.cat&&!needDb()){await col('items').doc(id).update({cat:c})}S.revI++;reviewSheet()},
+  revok:async t=>{S.rvOrig=false;const id=t.dataset.id;const i=curItem(id);const c=$('#rv-cat')?.value;if(i&&c&&c!==i.cat&&!needDb()){await col('items').doc(id).update({cat:c})}S.revI++;reviewSheet()},
   revedit:t=>{const id=t.dataset.id;const rest=S.review.slice(S.revI+1);S.review=[];if(S.byId.has(id))itemSheet(id);else toast('Einen Moment, das Teil wird noch gespeichert.');S.later=rest},
   recut:async t=>{
     const i=S.byId.get(t.dataset.id);if(!i||needDb())return;const lbl=t.textContent;t.disabled=true;t.textContent='Moment …';
@@ -1524,7 +1536,7 @@ document.addEventListener('pointerup',e=>{
   const g=c.getContext('2d',{willReadFrequently:true});S.cln.hist.push(g.getImageData(0,0,c.width,c.height));if(S.cln.hist.length>6)S.cln.hist.shift();
   maskKeep(c,L,L.areas.map((_,k)=>k!==id));
 });
-document.addEventListener('input',e=>{if(e.target.id==='adjT'||e.target.id==='adjE'){cancelAnimationFrame(S.adjR);S.adjR=requestAnimationFrame(drawAdj)}});
+document.addEventListener('input',e=>{if(e.target.id==='adjT'||e.target.id==='adjE'||e.target.id==='adjG'){cancelAnimationFrame(S.adjR);S.adjR=requestAnimationFrame(drawAdj)}});
 document.addEventListener('beforeinput',e=>{if(e.target.closest?.('[data-paste]')&&e.inputType!=='insertFromPaste')e.preventDefault()});
 document.addEventListener('submit',async e=>{
   if(e.target.id==='shopf'){e.preventDefault();const v=$('#shopq').value.trim().slice(0,80);document.activeElement?.blur();if(v)shopFind(v);return}
