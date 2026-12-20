@@ -33,6 +33,10 @@ h1,h2,h3{margin:0;font-weight:400;line-height:1.05;letter-spacing:-.02em}
 
 .streak[hidden]{display:none!important}
 .hs{gap:6px}
+.dmgrp{position:relative}.dmgrp+.dmrow,.dmrow+.dmgrp,.dmgrp+.dmgrp{margin-top:-16px}
+.dml{position:absolute;inset:0;pointer-events:none}.dml .dmrow{height:100%!important}.dml.act{pointer-events:auto}
+.dml .dmit{align-items:flex-start!important}.dml:not(.act) .dmtools,.dml:not(.act) .dmpin{display:none}
+.dmsel{position:absolute;right:8px;bottom:6px;display:flex;flex-direction:column;gap:4px;z-index:50}.dmsel .chip{min-height:26px;font-size:12px;padding:0 9px;background:rgba(255,255,255,.9)}.dmsel .chip.on{background:#111;color:#fff}
 .prow{gap:3px}.prow>.pc2{flex:0 0 44vw;max-width:240px}.pc2{position:relative;display:grid;gap:2px;font-size:14px}.pc2.skel{height:240px;background:var(--tile)}
 .pimg{display:grid;place-items:center;aspect-ratio:4/5;background:var(--tile);overflow:hidden;position:relative;color:inherit;text-decoration:none}
 .pimg img{width:100%;height:100%;object-fit:contain;padding:10px;position:relative;z-index:1;background:var(--tile)}
@@ -768,10 +772,11 @@ function flatBg(src){
   const seed=p=>{if(!seen[p]&&dist(p)<7){seen[p]=1;q[qt++]=p}};
   for(let x=0;x<w;x++){seed(x);seed((h-1)*w+x)}for(let y=0;y<h;y++){seed(y*w);seed(y*w+w-1)}
   while(qh<qt){const p=q[qh++],x=p%w;if(x>0)seed(p-1);if(x<w-1)seed(p+1);if(p>=w)seed(p-w);if(p<N-w)seed(p+w)}
-  let x0=w,y0=h,x1=-1,y1=-1;for(let p=0;p<N;p++){if(seen[p]){px[p*4]=T[0];px[p*4+1]=T[1];px[p*4+2]=T[2]}else{const x=p%w,y=(p/w)|0;if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}}
+  let x0=w,y0=h,x1=-1,y1=-1;for(let p=0;p<N;p++){if(seen[p]){px[p*4+3]=0}else{const x=p%w,y=(p/w)|0;if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;
+    if((x>0&&seen[p-1])||(x<w-1&&seen[p+1])||(p>=w&&seen[p-w])||(p<N-w&&seen[p+w])){const dd=dist(p);px[p*4+3]=Math.round(Math.max(.35,Math.min(1,(dd-4)/14))*255)}}}
   g.putImageData(d,0,0);if(x1<0||(x1-x0)*(y1-y0)<N*.03)return c;
   const pd=Math.round(Math.max(w,h)*.02);x0=Math.max(0,x0-pd);y0=Math.max(0,y0-pd);x1=Math.min(w-1,x1+pd);y1=Math.min(h-1,y1+pd);
-  const o=document.createElement('canvas');o.width=x1-x0+1;o.height=y1-y0+1;const og=o.getContext('2d');og.fillStyle='#f1f1f0';og.fillRect(0,0,o.width,o.height);og.drawImage(c,x0,y0,o.width,o.height,0,0,o.width,o.height);return o;
+  const o=document.createElement('canvas');o.width=x1-x0+1;o.height=y1-y0+1;o.getContext('2d').drawImage(c,x0,y0,o.width,o.height,0,0,o.width,o.height);return o;
 }
 async function makeProduct(bmp,info,cat,onp,hint='',tier='',cutOnly=false){
   if(window.FUNDUS?.hasKey()){
@@ -786,7 +791,7 @@ async function makeProduct(bmp,info,cat,onp,hint='',tier='',cutOnly=false){
       const soft=lum>185||/spitze|spitzen|lace|mesh|tüll|tuell|transparent|netz|chiffon|organza|weiß|weiss|creme|ecru|offwhite|elfenbein/i.test(`${info?.name||''} ${info?.material||''} ${info?.pattern||''}`);
       let c=soft?null:keyBg(im);
       if(c){const t=trim(keepMain(c,cat));const sc=document.createElement('canvas');sc.width=sc.height=64;const sg=sc.getContext('2d');if(t)sg.drawImage(t,0,0,64,64);const ad=sg.getImageData(0,0,64,64).data;let on=0;for(let i=3;i<ad.length;i+=4)if(ad[i]>128)on++;c=t&&on>64*64*.18&&t.width*t.height>im.width*im.height*.12?t:null;if(c)return{blob:await alphaBlob(c),w:c.width,h:c.height,cut:true,gen:g.model}}
-      {const t=flatBg(im);return{blob:await blobOf(t,.92),w:t.width,h:t.height,cut:true,gen:g.model}}
+      {const t=flatBg(im);return{blob:await alphaBlob(t),w:t.width,h:t.height,cut:true,gen:g.model}}
 
     }catch(e){console.log('gemini',e);
       LS.set('fundusLastErr',new Date().toLocaleString('de-DE')+' · '+String(e?.code||'')+' · '+String(e?.message||e).slice(0,300));
@@ -876,7 +881,7 @@ async function addItems(files){
       setStep(j,'Wird gespeichert');
       const up=await S.assets.upload(ph.blob);const orig=await saveOrig(bmp);
       const id='i'+uid();
-      const it={id,img:up.id,orig,others:(Array.isArray(info.others)?info.others:[]).filter(o=>o&&CATN[o.cat]&&o.name).slice(0,5).map(o=>({cat:o.cat,name:String(o.name).slice(0,60)})),gen:ph.gen||'',trimmed:true,hcm:(parseFloat(info.hcm)>3&&parseFloat(info.hcm)<250)?Math.round(parseFloat(info.hcm)):0,cut:ph.cut,brand:String(info.brand||'').slice(0,40),model:'',name:String(info.name||'Neues Teil').slice(0,60),cat,colors:colorsOf(info.colors).slice(0,3),pattern:String(info.pattern||'').slice(0,20),material:String(info.material||'').slice(0,30),style:(Array.isArray(info.style)?info.style:[]).slice(0,4).map(s=>String(s).slice(0,20)),seasons:pick(info.seasons,SEAS.map(s=>s[0])),occ:pick(info.occ,OCC.map(o=>o[0])),formal:Math.min(5,Math.max(1,+info.formal||3)),statement:!!info.statement,added:dstr(),worn:0,last:null};
+      const it={id,img:up.id,orig,clear:true,others:(Array.isArray(info.others)?info.others:[]).filter(o=>o&&CATN[o.cat]&&o.name).slice(0,5).map(o=>({cat:o.cat,name:String(o.name).slice(0,60)})),gen:ph.gen||'',trimmed:true,hcm:(parseFloat(info.hcm)>3&&parseFloat(info.hcm)<250)?Math.round(parseFloat(info.hcm)):0,cut:ph.cut,brand:String(info.brand||'').slice(0,40),model:'',name:String(info.name||'Neues Teil').slice(0,60),cat,colors:colorsOf(info.colors).slice(0,3),pattern:String(info.pattern||'').slice(0,20),material:String(info.material||'').slice(0,30),style:(Array.isArray(info.style)?info.style:[]).slice(0,4).map(s=>String(s).slice(0,20)),seasons:pick(info.seasons,SEAS.map(s=>s[0])),occ:pick(info.occ,OCC.map(o=>o[0])),formal:Math.min(5,Math.max(1,+info.formal||3)),statement:!!info.statement,added:dstr(),worn:0,last:null};
       await col('items').doc(id).set(it);S.revObj[id]=it;done.push(id);
     }catch(e){console.log(e);toast('Ein Foto konnte nicht verarbeitet werden.')}
     S.pending=S.pending.filter(x=>x!==j);URL.revokeObjectURL(j.url);if(S.batch)S.batch.d++;render();
@@ -1116,7 +1121,7 @@ const rowH=c=>Math.min(420,Math.max(['schuhe','tasche','accessoire'].includes(c)
 let sizeQ=false;
 async function ensureSizes(){
   if(sizeQ)return;sizeQ=true;
-  for(const i of active().filter(i=>i.gen&&!i.trimmed).slice(0,60)){try{const bl=await FUNDUS.getBlob(i.img);if(!bl)continue;const bm=await createImageBitmap(bl);if(!hasAlpha(bm)){const t=flatBg(bm);const up=await S.assets.upload(await blobOf(t,.92));const old=i.img;await col('items').doc(i.id).update({img:up.id,trimmed:true});S.assets.delete(old).catch(()=>{})}else await col('items').doc(i.id).update({trimmed:true})}catch(e){console.log('trim',e)}}
+  for(const i of active().filter(i=>i.gen&&!i.clear).slice(0,60)){try{const bl=await FUNDUS.getBlob(i.img);if(!bl)continue;const bm=await createImageBitmap(bl);if(!hasAlpha(bm)){const t=flatBg(bm);const up=await S.assets.upload(await alphaBlob(t));const old=i.img;await col('items').doc(i.id).update({img:up.id,trimmed:true,clear:true});S.assets.delete(old).catch(()=>{})}else await col('items').doc(i.id).update({trimmed:true,clear:true})}catch(e){console.log('trim',e)}}
   if(!S.sample){sizeQ=false;return}const todo=active().filter(i=>!(parseFloat(i.hcm)>3)&&!i.hcmTried);if(!todo.length){sizeQ=false;return}
   for(const i of todo.slice(0,40)){try{const b=await FUNDUS.getBlob(i.orig||i.img);if(!b)continue;
     const v=await S.sample.json(`Das Bild zeigt ein Kleidungsstück (${CATN[i.cat]||i.cat}: ${i.name}). Schätze die echte Länge in Zentimetern, so wie es flach liegt: Oberteile Schulter bis Saum, Hosen und Röcke Bund bis Saum, Kleider gesamt, Schuhe Höhe von Sohle bis Schaftende, Taschen ohne Henkel. Antworte nur mit JSON: {"hcm":60}`,{images:[b],modelTier:'quick'});
@@ -1138,14 +1143,23 @@ const dmSorted=d=>{const r=d.rows.slice().sort((x,y)=>DM_ORDER.indexOf(rcat(x))-
   // Jacken mit „überlagern“ kommen hinter das Oberteil bzw. Kleid und liegen darüber
   const jk=r.filter(k=>rcat(k)==='jacke'&&d.over?.[k]);if(!jk.length)return r;const rest=r.filter(k=>!jk.includes(k));
   let at=-1;rest.forEach((k,i)=>{if(['top','kleid'].includes(rcat(k)))at=i});if(at<0)return r;rest.splice(at+1,0,...jk);return rest};
+function dmRowHtml(k,d,H,layer){
+  const c=rcat(k),it=dmItems(c),extra=k.includes('#');
+  return `<div class="dmrow dm-${c}${layer?' lay':''}" style="height:${H}px;--h:${H}px" data-k="${esc(k)}"><div class="dmsc" data-cat="${esc(k)}">${it.map(i=>`<div class="dmit" data-id="${esc(i.id)}"><img src="_blob/${esc(i.img)}" alt="${esc(i.name)}" loading="lazy" draggable="false" style="height:${Math.round(Math.max(hcmOf(i)*PXCM,["schuhe","tasche","accessoire"].includes(i.cat)?64:0))}px"></div>`).join('')}</div>
+<div class="dmtools"><button class="dmt" data-a="dmover" data-v="${esc(k)}" aria-label="${layer?'Wieder als eigene Reihe':'Über das Teil darüber legen'}" aria-pressed="${!!d.over[k]}"${d.over[k]?' style="background:#111;color:#fff"':''}>${IC.layers}</button><button class="dmt" data-a="dmdup" data-v="${esc(c)}" aria-label="Noch eine Ebene ${DMN[c]}">${IC.plus}</button>${extra?`<button class="dmt" data-a="dmdel" data-v="${esc(k)}" aria-label="Ebene entfernen">${IC.x}</button>`:''}</div>
+<button class="dmpin${d.pin[k]?' on':''}" data-a="dmpin" data-v="${esc(k)}" aria-label="${DMN[c]} festhalten" aria-pressed="${!!d.pin[k]}">${IC.pin}</button></div>`;
+}
 function vDress(){
-  PXCM=_pxcm();setTimeout(ensureSizes,300);const d=dm();d.over=d.over||{};const rows=dmSorted(d);
+  PXCM=_pxcm();setTimeout(ensureSizes,300);const d=dm();d.over=d.over||{};d.act=d.act||{};const rows=dmSorted(d);
+  // Gruppen: eine Reihe plus alle direkt folgenden „überlagernden“ Reihen liegen exakt übereinander
+  const groups=[];for(const k of rows){if(d.over[k]&&groups.length&&dmItems(rcat(k)).length&&dmItems(rcat(groups[groups.length-1][0])).length)groups[groups.length-1].push(k);else groups.push([k])}
   return `<div class="hs" style="margin-top:12px">${DM_ORDER.map(c=>`<button class="chip${d.rows.includes(c)?' on':''}" data-a="layer" data-v="${c}">${DMN[c]}</button>`).join('')}</div>
-<div class="dm">${rows.map((k,ri)=>{const c=rcat(k),it=dmItems(c),extra=k.includes('#');
-  if(!it.length)return `<div class="dmrow" style="height:${Math.min(DM_H[c],84)}px"><button class="dmadd" data-a="add">${IC.plus}${DMN[c]} hinzufügen</button></div>`;
-  const H=rowH(c);return `<div class="dmrow${d.over[k]&&ri?' over':''} dm-${c}" style="height:${H}px;--h:${H}px;z-index:${d.over[k]?10+ri:1}"><div class="dmsc" data-cat="${esc(k)}">${it.map(i=>`<div class="dmit" data-id="${esc(i.id)}"><img src="_blob/${esc(i.img)}" alt="${esc(i.name)}" loading="lazy" draggable="false" style="height:${Math.round(Math.max(hcmOf(i)*PXCM,["schuhe","tasche","accessoire"].includes(i.cat)?64:0))}px"></div>`).join('')}</div>
-<div class="dmtools">${ri||c==='jacke'?`<button class="dmt${d.over[k]?' on':''}" data-a="dmover" data-v="${esc(k)}" aria-pressed="${!!d.over[k]}" aria-label="${c==='jacke'?'Über das Oberteil legen':'Über das Teil darüber legen'}">${IC.layers}</button>`:''}<button class="dmt" data-a="dmdup" data-v="${esc(c)}" aria-label="Noch eine Ebene ${DMN[c]}">${IC.plus}</button>${extra?`<button class="dmt" data-a="dmdel" data-v="${esc(k)}" aria-label="Ebene entfernen">${IC.x||'×'}</button>`:''}</div>
-<button class="dmpin${d.pin[k]?' on':''}" data-a="dmpin" data-v="${esc(k)}" aria-label="${DMN[c]} festhalten" aria-pressed="${!!d.pin[k]}">${IC.pin}</button></div>`}).join('')}</div>
+<div class="dm">${groups.map(g=>{const c0=rcat(g[0]);
+  if(!dmItems(c0).length)return `<div class="dmrow" style="height:${Math.min(DM_H[c0],84)}px"><button class="dmadd" data-a="add">${IC.plus}${DMN[c0]} hinzufügen</button></div>`;
+  if(g.length===1)return dmRowHtml(g[0],d,rowH(c0),false);
+  const H=Math.max(...g.map(k=>rowH(rcat(k))));const act=g.includes(d.act[g[0]])?d.act[g[0]]:g[g.length-1];
+  return `<div class="dmgrp" style="height:${H}px">${g.map((k,i)=>`<div class="dml${k===act?' act':''}" style="z-index:${i+1}">${dmRowHtml(k,d,H,true)}</div>`).join('')}
+<div class="dmsel" role="group" aria-label="Ebene zum Wischen">${[...g].reverse().map(k=>`<button class="chip${k===act?' on':''}" data-a="dmact" data-g="${esc(g[0])}" data-v="${esc(k)}">${DMN[rcat(k)]}</button>`).join('')}</div></div>`}).join('')}</div>
 <div class="dmbar"><button class="btn ghost sm" data-a="shuffle">${IC.shuffle}Mischen</button><button class="heart" data-a="dmsave" aria-label="Look merken">${IC.heart}</button><button class="btn sm" data-a="dmwear">Heute getragen</button></div>`;
 }
 function dmInit(){
@@ -1275,6 +1289,7 @@ ${tab==='wunsch'?`<div class="sec"><h2>Wunschliste</h2>${w.length?`<div class="p
 ${!S.sample?'<p class="mute sec">Trag im Profil deinen Gemini-Schlüssel ein, dann bekommst du Vorschläge.</p>':''}
 <div class="sec"><button class="chip" data-a="shopfit">Neue Vorschläge</button></div>`}`;
 }
+IC.layers='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M2 12l10 5 10-5M2 17l10 5 10-5M2 7l10-5 10 5-10 5L2 7Z"/></svg>';
 IC.x='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>';
 IC.up='<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 22V11M2 13v7a2 2 0 0 0 2 2h12.4a2 2 0 0 0 2-1.7l1.4-9A2 2 0 0 0 17.8 9H14V4a2 2 0 0 0-2-2l-5 9"/></svg>';
 IC.down='<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 2v11m5-2V4a2 2 0 0 0-2-2H7.6a2 2 0 0 0-2 1.7l-1.4 9A2 2 0 0 0 6.2 15H10v5a2 2 0 0 0 2 2l5-9"/></svg>';
@@ -1482,6 +1497,7 @@ const A={
   layer:t=>{const d=dm(),c=t.dataset.v;if(d.rows.includes(c))d.rows=d.rows.filter(x=>x!==c);else{d.rows.push(c);if(c==='kleid')d.rows=d.rows.filter(x=>x!=='top'&&x!=='bottom');if(c==='top'||c==='bottom')d.rows=d.rows.filter(x=>x!=='kleid')}render()},
   dmdup:t=>{const d=dm(),c=t.dataset.v;let n=2;while(d.rows.includes(c+'#'+n))n++;d.rows.push(c+'#'+n);d.over=d.over||{};d.over[c+'#'+n]=true;render()},
   dmdel:t=>{const d=dm(),k=t.dataset.v;d.rows=d.rows.filter(x=>x!==k);delete d.sel[k];delete d.pin[k];if(d.over)delete d.over[k];render()},
+  dmact:t=>{const d=dm();d.act=d.act||{};d.act[t.dataset.g]=t.dataset.v;render()},
   dmover:t=>{const d=dm(),k=t.dataset.v;d.over=d.over||{};d.over[k]=!d.over[k];render()},
   dmpin:t=>{const d=dm(),c=t.dataset.v;d.pin[c]=!d.pin[c];t.classList.toggle('on',d.pin[c]);t.setAttribute('aria-pressed',d.pin[c])},
   shuffle:()=>{const d=dm();document.querySelectorAll('.dmsc').forEach(sc=>{const c=sc.dataset.cat,n=sc.children.length;if(d.pin[c]||n<2)return;let i;do{i=Math.floor(Math.random()*n)}while(i===sc._i&&n>1);sc.scrollTo({left:i*(sc._w||1),behavior:'smooth'})})},
