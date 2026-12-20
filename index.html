@@ -734,10 +734,12 @@ async function makeProduct(bmp,info,cat,onp,hint='',tier=''){
       if(c){c=keepMain(c,cat);c=trim(c);if(c)return{blob:await alphaBlob(c),w:c.width,h:c.height,cut:true,gen:g.model}}
       const t=toCanvas(im,1400);return{blob:await blobOf(t,.9),w:t.width,h:t.height,cut:false,gen:g.model};
     }catch(e){console.log('gemini',e);
+      LS.set('fundusLastErr',new Date().toLocaleString('de-DE')+' · '+String(e?.code||'')+' · '+String(e?.message||e).slice(0,300));
       if(e?.code==='budget')toast('Dein Gemini-Guthaben ist aufgebraucht. Ich stelle stattdessen nur frei.');
       else if(e?.code==='bad_key')toast('Der Gemini-Schlüssel funktioniert nicht. Bitte im Profil prüfen.');
       else if(e?.code==='rate_limited')toast('Gemini braucht kurz Pause. Ich stelle stattdessen nur frei.');
-      else toast('Produktbild ging nicht, ich stelle stattdessen nur frei.');
+      else toast('Gemini-Fehler: '+String(e?.message||e).slice(0,140));
+      LS.set('fundusLastErr',new Date().toLocaleString('de-DE')+' · '+String(e?.code||'')+' · '+String(e?.message||e).slice(0,300));
     }
   }
   return processPhoto(bmp,info,onp,cat);
@@ -1153,7 +1155,7 @@ function setHtml(){
   const has=window.FUNDUS?.hasKey(),t=LS.get(TIER_KEY)||'auto',c=FUNDUS.costSoFar();
   const tb=(v,l)=>`<button class="chip${t===v?' on':''}" data-a="tier" data-v="${v}" aria-pressed="${t===v}">${l}</button>`;
   return `<div class="sec card" style="margin-top:12px"><h2>Gemini</h2>
-${has?`<p class="note">Schlüssel ist auf diesem Gerät gespeichert. ${c.n?`Bisher ${c.n} Produktbilder, ca. ${c.usd.toFixed(2).replace('.',',')} $.`:''}</p><div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn ghost sm" data-a="delkey">Schlüssel entfernen</button></div>`
+${has?`<p class="note">Schlüssel ist auf diesem Gerät gespeichert. ${c.n?`Bisher ${c.n} Produktbilder, ca. ${c.usd.toFixed(2).replace('.',',')} $.`:''}</p><div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn sm" data-a="imgtest">Produktbild testen</button><button class="btn ghost sm" data-a="delkey">Schlüssel entfernen</button></div><p class="note" id="imgtestR">${LS.get('fundusLastErr')?'Letzter Fehler: '+esc(LS.get('fundusLastErr')):''}</p>`
 :`<p class="note">Deinen Schlüssel bekommst du in Google AI Studio. Er bleibt nur auf diesem Gerät.</p><div class="field"><label for="gk">API-Schlüssel</label><input id="gk" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="AIza…"></div><button class="btn sm" data-a="savekey">Speichern und testen</button>`}
 <h3 style="font-size:17px;margin:16px 0 6px">Produktbilder</h3><div class="hs" role="group" aria-label="Qualität">${tb('auto','Automatisch')}${tb('lite','Immer günstig')}${tb('pro','Immer Pro')}</div>
 <p class="note">Automatisch: schlichte Teile mit Lite (ca. 3 Cent), Muster und Spitze mit Pro (ca. 13 Cent).</p>
@@ -1264,6 +1266,10 @@ addEventListener('hashchange',()=>{const v=location.hash.slice(1);if(VIEWS[v]&&v
 
 /* ---------- actions ---------- */
 const A={
+  imgtest:async t=>{const r=$('#imgtestR');t.disabled=true;r.textContent='Ich teste die Bild-KI … (ca. 3 Cent)';
+    const c=document.createElement('canvas');c.width=512;c.height=640;const g=c.getContext('2d');g.fillStyle='#b5651d';g.fillRect(0,0,512,640);g.fillStyle='#1f4e8c';g.beginPath();g.moveTo(160,80);g.lineTo(352,80);g.lineTo(470,200);g.lineTo(410,260);g.lineTo(370,220);g.lineTo(370,580);g.lineTo(142,580);g.lineTo(142,220);g.lineTo(102,260);g.lineTo(42,200);g.closePath();g.fill();
+    try{const b=await blobOf(c,.9);const x=await FUNDUS.genImage(b,productPrompt('top',{name:'Blaues T-Shirt'},''),'lite');LS.set('fundusLastErr',null);r.innerHTML='';const im=document.createElement('img');im.src=URL.createObjectURL(x.blob);im.style.cssText='width:100%;max-width:240px;border-radius:12px;display:block;margin:8px 0';const p=document.createElement('span');p.textContent='Funktioniert mit '+x.model+'.';r.append(p,im)}
+    catch(e){r.textContent='Fehler ('+(e?.code||'?')+'): '+String(e?.message||e).slice(0,400)}t.disabled=false},
   shoptab:t=>{S.shopTab=t.dataset.v;render()},shopfit:()=>shopFind(''),
   wish:t=>{const x=S.shop?.[+t.dataset.k];if(!x)return;const id='w'+uid();col('wish').doc(id).set({...x,id,added:dstr()});toast('Auf der Wunschliste')},
   unwish:t=>{const x=S.wish?.[+t.dataset.k];if(x)col('wish').doc(x.id).delete()},
