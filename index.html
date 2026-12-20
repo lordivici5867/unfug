@@ -1012,9 +1012,11 @@ Profil: Körperform ${b?b[1]+' ('+b[2]+')':'nicht angegeben'}; Größe ${p.heigh
 ${moodTxt}${pin?`Vorlage (bitte so nah wie möglich nachstylen): ${pin.title}. ${pin.vibe} Silhouette: ${pin.silhouette}. Farben: ${(pin.palette||[]).map(c=>c.n).join(', ')}. Teile: ${(pin.pieces||[]).map(x=>x.desc).join('; ')}. Regeln: ${(pin.rules||[]).join('; ')}.`:''}
 Regeln:
 - Nur IDs aus der Liste, jede ID höchstens einmal pro Outfit.
-- Jedes Outfit: ein Kleid ODER Oberteil plus Hose/Rock. Dazu Schuhe, wenn vorhanden. Im Herbst und Winter eine Jacke, wenn vorhanden. Tasche, Strumpfhose und Accessoires optional (Strumpfhose passt zu Rock oder Kleid).
+- Jedes Outfit braucht eine Basis: Kleid ODER Oberteil plus Hose/Rock, dazu Schuhe, wenn vorhanden. Im Herbst und Winter eine Jacke, wenn vorhanden.
+- Sei mutig und modisch wie eine Stylistin aus einem Editorial, nicht brav: layere gern (Shirt unter Slipdress oder Trägerkleid, Langarm unter Tanktop oder Pullunder, Bluse unter Strick, Jacke oder Blazer darüber, Strumpfhose oder Socken als Akzent), kombiniere unerwartete Teile, Texturen und Längen. Meist 4 bis 7 Teile pro Look.
+- Strumpfhose passt zu Rock, Kleid oder Shorts.
 - Saison und Anlass müssen passen, auch die Formalität (f1 leger bis f5 festlich).
-- Stylingregeln: höchstens drei Farben außer Neutralen, eine klare Proportion (weit zu schmal), höchstens ein Statement-Teil, Materialien mischen, Schuhe passend zur Formalität, Silhouette zur Körperform ausbalancieren.
+- Stylingregeln: höchstens drei Farben außer Neutralen, eine bewusste Proportion, ein bis zwei Statement-Teile, Materialien mischen, Schuhe passend zur Formalität, Silhouette zur Körperform ausbalancieren.
 - Bevorzuge Teile, die lange nicht oder nie getragen wurden, und Teile mit zweiter Chance.
 - Beim Nachstylen einer Vorlage: Ersetze ein Teil der Vorlage nur durch ein Teil mit gleicher Silhouette, Länge und Art. Hotpants oder kurze Shorts nur durch kurze Shorts oder einen Minirock, nie durch eine lange Hose; Minirock nicht durch Midi- oder Maxirock; Crop-Top nicht durch langes Shirt; Stiefel nicht durch Sneaker, wenn sie den Look prägen. Gibt es nichts wirklich Passendes, lass die Kategorie im Outfit weg und nenne das Teil in missing.
 Antworte nur mit JSON: {"outfits":[{"title":"2 bis 3 Wörter, poetisch","ids":["id1","id2"],"why":"1 bis 2 Sätze in Du-Form, warum es funktioniert","rules":["aus: ${RULES.join(', ')}"],"missing":[{"item":"Teil, das den Look perfekt machen würde","cat":"top|bottom|kleid|jacke|strumpf|schuhe|tasche|accessoire","search":"Suchbegriff mit Damen"}]}]}
@@ -1024,7 +1026,7 @@ ${lines}`;
 }
 function clean(o){
   let ids=[...new Set((Array.isArray(o?.ids)?o.ids:[]).map(String))].filter(id=>S.byId.has(id)&&!S.byId.get(id).status);
-  const lim={strumpf:1,bottom:1,kleid:1,schuhe:1,tasche:1,jacke:1,top:2,accessoire:3},cnt={};
+  const lim={strumpf:1,bottom:1,kleid:1,schuhe:1,tasche:1,jacke:2,top:3,accessoire:3},cnt={};
   ids=ids.filter(id=>{const c=S.byId.get(id).cat;cnt[c]=(cnt[c]||0)+1;return cnt[c]<=(lim[c]||1)});
   if(ids.some(id=>S.byId.get(id).cat==='kleid'))ids=ids.filter(id=>S.byId.get(id).cat!=='bottom');
   return{pos:{},title:String(o?.title||'Dein Look').slice(0,40),ids,why:String(o?.why||'').slice(0,300),rules:pick(o?.rules,RULES),missing:(Array.isArray(o?.missing)?o.missing:[]).slice(0,3).map(m=>({item:String(m?.item||'').slice(0,60),cat:CATN[m?.cat]?m.cat:'accessoire',search:String(m?.search||m?.item||'').slice(0,80)})).filter(m=>m.item),swaps:3};
@@ -1047,7 +1049,7 @@ async function generate(){
   try{
     if(S.sample){const src=S.inspoSel||'';const dirs=['am nächsten an der Vorlage bzw. am klassischsten','lässiger, mit einem überraschenden Teil','mutiger, eher für den Abend'];const seen=new Set();
       await Promise.all(dirs.map(async(d,k)=>{await new Promise(r=>setTimeout(r,k*250));try{const v=await askJSON(outfitPrompt(d),{modelTier:'default'});for(const o of (v.outfits||[]).map(clean).filter(o=>o.ids.length>=2)){const key=[...o.ids].sort().join();if(seen.has(key)||S.results.length>=3)continue;seen.add(key);S.results.push({...o,src});if(S.results.length===1){clearInterval(tick);S.busy=''}render()}}catch(e){if(aiErr(e))throw e;console.log(e)}}));
-      if(src==='__mood'&&S.results.length)LS.set('fundusMoodLooks',JSON.stringify({d:dstr(),occ:S.occ,r:S.results}))}
+      if(src==='__mood'&&S.results.length)LS.set('fundusMoodLooks2',JSON.stringify({d:dstr(),occ:S.occ,r:S.results}))}
     if(!S.results.length)S.results=fallback();
     if(!S.results.length)toast('Dafür passt gerade nichts – probier eine andere Saison.');
     else{award(5,'Outfits gestylt','styled');if(S.inspoSel)toast('Pin als Vorlage genutzt')}
@@ -1179,7 +1181,7 @@ ${saved.length?`<div class="sec favg">${saved.map(o=>`<button class="fav" data-a
 }
 function vRestyle(){
   const pins=S.inspo,sel=S.inspoSel;
-  if(!S.results.length&&!S.busy&&!S.moodTried){S.moodTried=true;try{const c=JSON.parse(LS.get('fundusMoodLooks')||'null');if(c&&c.d===dstr()&&c.r?.length){S.results=c.r.filter(o=>o.ids.every(id=>S.byId.has(id)));S.inspoSel='__mood'}}catch(e){}
+  if(!S.results.length&&!S.busy&&!S.moodTried){S.moodTried=true;try{const c=JSON.parse(LS.get('fundusMoodLooks2')||'null');if(c&&c.d===dstr()&&c.r?.length){S.results=c.r.filter(o=>o.ids.every(id=>S.byId.has(id)));S.inspoSel='__mood'}}catch(e){}
     if(!S.results.length&&S.sample&&canStyle()){S.inspoSel='__mood';setTimeout(generate,60)}}
   const r=S.results,src=r[0]?.src??S.inspoSel;const pin=pins.find(x=>x.id===src);
   return `<div class="sec" id="looks" style="margin-top:14px"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><h2 style="margin:0">${pin?'Nachgestylt':'Dein Moodboard heute'}</h2>${pin?`<button class="chip" data-a="restyle" data-id="__mood">Moodboard</button>`:`<button class="chip" data-a="restyle" data-id="__mood" ${S.busy?'disabled':''}>Neu</button>`}</div>
@@ -1209,7 +1211,6 @@ ${o.why?`<p class="why">${esc(o.why)}</p>`:''}
 ${o.rules.length?`<div class="rules">${o.rules.map(x=>`<span>${esc(x)}</span>`).join('')}</div>`:''}
 <div class="acts"><button class="btn" data-a="wear" data-o="${i}" ${o.worn?'disabled':''}>${o.worn?'Getragen ✓':'Heute getragen · +20 XP'}</button><button class="heart${o.savedId?' on':''}" data-a="saveo" data-o="${i}" aria-label="Look merken">${IC.heart}</button></div>
 ${o.missing.length?`<div class="gap"><h4>Das fehlt dir noch</h4>${o.missing.map(m=>`<div class="miss"><span class="gi">${ghostSvg(m.cat)}</span><div><b style="font-weight:500">${esc(m.item)}</b><div class="acts2"><button data-a="have">Hab ich schon</button><a href="https://www.vinted.de/catalog?search_text=${encodeURIComponent(m.search)}" target="_blank" rel="noopener">Second Hand</a></div></div></div>`).join('')}
-<div class="ad"><div class="ph">${ghostSvg(o.missing[0].cat)}</div><div><span class="lbl">Anzeige · Platzhalter</span><b>${esc(o.missing[0].item)}</b><span class="mute" style="font-size:14px">Partner-Shop · Preis folgt</span><br><a class="btn sm" href="https://www.google.com/search?tbm=shop&q=${encodeURIComponent(o.missing[0].search)}" target="_blank" rel="noopener">Zum Shop</a></div></div>
 </div>`:''}
 </div>`;
 }
