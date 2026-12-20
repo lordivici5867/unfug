@@ -33,6 +33,10 @@ h1,h2,h3{margin:0;font-weight:400;line-height:1.05;letter-spacing:-.02em}
 
 .streak[hidden]{display:none!important}
 .hs{gap:6px}
+.pk{gap:6px;margin-top:6px}.pk button{flex:0 0 60px;height:80px;border-radius:10px;overflow:hidden;background:var(--card);outline:2px solid transparent;outline-offset:1px}
+.pk button img{width:100%;height:100%;object-fit:cover}.pk button.on{outline-color:var(--ink)}
+.pk .mood{font:500 12px/1.2 var(--sans)}
+.srcl{display:flex;gap:10px;align-items:center;margin-top:14px}.srcl img{width:44px;height:58px;object-fit:cover;border-radius:8px}.srcl span{display:grid}.srcl b{font-weight:500}
 .rv{display:grid;gap:10px}
 .rvh{display:flex;gap:10px;align-items:baseline;padding-right:48px}.rvh h2{font-size:24px;font-weight:500}
 .rvimg .rvswap{display:block;width:100%;height:min(42vh,380px);background:var(--tile);border-radius:14px;position:relative;overflow:hidden}
@@ -443,7 +447,7 @@ const BADGES=[
 
 /* ---------- feedback ---------- */
 let tt;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2200)}
-function prepOn(){
+function prepOn(){return;
   let o=$('#prep');
   if(!o){o=document.createElement('div');o.id='prep';o.className='prep';o.setAttribute('role','status');o.innerHTML=`<div class="prep-card"><span class="swing">${IC.load}</span><h3>Fotos werden vorbereitet</h3><p class="mute">Liegen sie in der iCloud, lädt dein iPhone sie erst herunter. Bei mehreren Fotos kann das dauern.</p><button class="btn ghost sm" data-a="prepoff">Ausblenden</button></div>`;document.querySelector('.app').append(o)}
   o.classList.add('on');clearTimeout(S.prepT);S.prepT=setTimeout(prepOff,240000);
@@ -497,8 +501,8 @@ function aiErr(e){
   return false;
 }
 const ITEM_P=`Du bist Stylistin und analysierst das Foto eines einzelnen Kleidungsstücks für eine digitale Garderobe. Antworte nur mit JSON in genau dieser Form:
-{"name":"kurzer deutscher Name, z. B. Schwarzer Wollmantel","brand":"Marke, nur wenn auf Etikett, Logo oder Aufdruck lesbar, sonst leer","hcm":60,"cat":"top|bottom|kleid|jacke|strumpf|schuhe|tasche|accessoire","colors":[{"n":"Farbname deutsch","hex":"#rrggbb"}],"pattern":"uni|streifen|kariert|floral|print|andere","material":"geschätzt, z. B. Wolle","style":["max. 4 Stilwörter"],"seasons":["fruehling","sommer","herbst","winter"],"occ":["alltag","business","party","date","hochzeit","reise","sport"],"formal":3,"statement":false,"box":{"x":0.1,"y":0.1,"w":0.8,"h":0.8},"up":"oben","tilt":0,"outline":[[0.3,0.1],[0.7,0.1],[0.8,0.9],[0.2,0.9]],"light":{"bg":"neutral|farbig","temp":0,"exposure":0}}
-hcm = geschätzte echte Länge des Teils in Zentimetern, so wie es flach liegt (Oberteile Schulter bis Saum, Hosen und Röcke Bund bis Saum, Kleider gesamt, Schuhe Höhe von der Sohle bis zum Schaftende, Taschen ohne Henkel). Regeln: colors max. 3, Hauptfarbe zuerst. seasons und occ nur passende Werte. formal 1 = sehr leger, 5 = sehr festlich. strumpf = Strumpfhosen, Socken, Leggings. statement = auffälliges Teil, das einen Look dominiert. box = enges Rechteck um das Kleidungsstück als Anteil der Bildbreite und -höhe (0 bis 1). Sind mehrere Teile zu sehen, nimm das größte in der Mitte. up = an welchem Bildrand im Foto, so wie es jetzt ist, sich das obere Ende des Teils befindet: bei Oberteilen, Kleidern und Jacken der Kragen beziehungsweise Halsausschnitt, bei Hosen und Röcken der Bund, bei Strumpfhosen der Bund, bei Schuhen der Einstieg (die Sohle liegt gegenüber), bei Taschen die Öffnung oder der Henkel. outline = Umriss des Kleidungsstücks im Foto, so wie es jetzt ist, als Liste von 16 bis 40 Punkten [x,y] (Anteile 0 bis 1 der Bildbreite und -höhe), der Reihe nach entlang der Kante, so genau wie möglich. Ärmel, Träger und Hosenbeine gehören dazu, der Boden zwischen Hosenbeinen oder zwischen Ärmel und Körper nicht (der Umriss geht in solche Lücken hinein). Schau genau hin: Hosenbeine und Saum liegen gegenüber vom Bund, Ärmel zeigen vom Kragen weg nach außen oder unten. Werte: oben, unten, links oder rechts. tilt = danach nötige Feinkorrektur in Grad von -20 bis 20, im Uhrzeigersinn positiv. light = Einschätzung des Lichts: bg ist neutral, wenn der Untergrund in Wirklichkeit weiß oder grau ist (auch wenn er durch das Licht gelblich wirkt), sonst farbig. item ist neutral, wenn das Kleidungsstück selbst weiß, grau, schwarz oder cremeweiß ist, sonst farbig. temp = Regler von -1 bis 1, nötig damit das Foto wie bei neutralem Tageslicht aussieht: gelbes oder orangefarbenes Lampenlicht braucht positive Werte (kühler machen, typisches warmes Lampenlicht etwa 0.4, sehr starkes Glühbirnenlicht bis 0.7), bläuliches Licht negative. exposure = Regler von -1 bis 1 für die Helligkeit, zu dunkle Fotos positiv.`;
+{"name":"kurzer deutscher Name, z. B. Schwarzer Wollmantel","brand":"Marke, nur wenn auf Etikett, Logo oder Aufdruck lesbar, sonst leer","hcm":60,"others":[{"cat":"bottom","name":"Weite graue Hose"}],"cat":"top|bottom|kleid|jacke|strumpf|schuhe|tasche|accessoire","colors":[{"n":"Farbname deutsch","hex":"#rrggbb"}],"pattern":"uni|streifen|kariert|floral|print|andere","material":"geschätzt, z. B. Wolle","style":["max. 4 Stilwörter"],"seasons":["fruehling","sommer","herbst","winter"],"occ":["alltag","business","party","date","hochzeit","reise","sport"],"formal":3,"statement":false,"box":{"x":0.1,"y":0.1,"w":0.8,"h":0.8},"up":"oben","tilt":0,"outline":[[0.3,0.1],[0.7,0.1],[0.8,0.9],[0.2,0.9]],"light":{"bg":"neutral|farbig","temp":0,"exposure":0}}
+Zeigt das Bild eine Person oder mehrere Kleidungsstücke, beschreibe im Hauptfeld das auffälligste Teil und liste alle weiteren sichtbaren Kleidungsstücke in others (max. 5), sonst others leer. hcm = geschätzte echte Länge des Teils in Zentimetern, so wie es flach liegt (Oberteile Schulter bis Saum, Hosen und Röcke Bund bis Saum, Kleider gesamt, Schuhe Höhe von der Sohle bis zum Schaftende, Taschen ohne Henkel). Regeln: colors max. 3, Hauptfarbe zuerst. seasons und occ nur passende Werte. formal 1 = sehr leger, 5 = sehr festlich. strumpf = Strumpfhosen, Socken, Leggings. statement = auffälliges Teil, das einen Look dominiert. box = enges Rechteck um das Kleidungsstück als Anteil der Bildbreite und -höhe (0 bis 1). Sind mehrere Teile zu sehen, nimm das größte in der Mitte. up = an welchem Bildrand im Foto, so wie es jetzt ist, sich das obere Ende des Teils befindet: bei Oberteilen, Kleidern und Jacken der Kragen beziehungsweise Halsausschnitt, bei Hosen und Röcken der Bund, bei Strumpfhosen der Bund, bei Schuhen der Einstieg (die Sohle liegt gegenüber), bei Taschen die Öffnung oder der Henkel. outline = Umriss des Kleidungsstücks im Foto, so wie es jetzt ist, als Liste von 16 bis 40 Punkten [x,y] (Anteile 0 bis 1 der Bildbreite und -höhe), der Reihe nach entlang der Kante, so genau wie möglich. Ärmel, Träger und Hosenbeine gehören dazu, der Boden zwischen Hosenbeinen oder zwischen Ärmel und Körper nicht (der Umriss geht in solche Lücken hinein). Schau genau hin: Hosenbeine und Saum liegen gegenüber vom Bund, Ärmel zeigen vom Kragen weg nach außen oder unten. Werte: oben, unten, links oder rechts. tilt = danach nötige Feinkorrektur in Grad von -20 bis 20, im Uhrzeigersinn positiv. light = Einschätzung des Lichts: bg ist neutral, wenn der Untergrund in Wirklichkeit weiß oder grau ist (auch wenn er durch das Licht gelblich wirkt), sonst farbig. item ist neutral, wenn das Kleidungsstück selbst weiß, grau, schwarz oder cremeweiß ist, sonst farbig. temp = Regler von -1 bis 1, nötig damit das Foto wie bei neutralem Tageslicht aussieht: gelbes oder orangefarbenes Lampenlicht braucht positive Werte (kühler machen, typisches warmes Lampenlicht etwa 0.4, sehr starkes Glühbirnenlicht bis 0.7), bläuliches Licht negative. exposure = Regler von -1 bis 1 für die Helligkeit, zu dunkle Fotos positiv.`;
 const ORIENT_P=`Das Foto zeigt ein Kleidungsstück. Antworte nur mit JSON: {"up":"oben","tilt":0,"outline":[[0.3,0.1],[0.7,0.1],[0.8,0.9],[0.2,0.9]],"light":{"bg":"neutral","item":"farbig","temp":0,"exposure":0}}. up = an welchem Bildrand im Foto, so wie es jetzt ist, sich das obere Ende des Teils befindet: bei Oberteilen, Kleidern und Jacken der Kragen beziehungsweise Halsausschnitt, bei Hosen und Röcken der Bund, bei Strumpfhosen der Bund, bei Schuhen der Einstieg (die Sohle liegt gegenüber), bei Taschen die Öffnung oder der Henkel. outline = Umriss des Kleidungsstücks im Foto, so wie es jetzt ist, als Liste von 16 bis 40 Punkten [x,y] (Anteile 0 bis 1 der Bildbreite und -höhe), der Reihe nach entlang der Kante, so genau wie möglich. Ärmel, Träger und Hosenbeine gehören dazu, der Boden zwischen Hosenbeinen oder zwischen Ärmel und Körper nicht (der Umriss geht in solche Lücken hinein). Schau genau hin: Hosenbeine und Saum liegen gegenüber vom Bund, Ärmel zeigen vom Kragen weg nach außen oder unten. Werte: oben, unten, links oder rechts. tilt = danach nötige Feinkorrektur in Grad von -20 bis 20, im Uhrzeigersinn positiv. light = Einschätzung des Lichts: bg ist neutral, wenn der Untergrund in Wirklichkeit weiß oder grau ist (auch wenn er durch das Licht gelblich wirkt), sonst farbig. item ist neutral, wenn das Kleidungsstück selbst weiß, grau, schwarz oder cremeweiß ist, sonst farbig. temp = Regler von -1 bis 1, nötig damit das Foto wie bei neutralem Tageslicht aussieht: gelbes oder orangefarbenes Lampenlicht braucht positive Werte (kühler machen, typisches warmes Lampenlicht etwa 0.4, sehr starkes Glühbirnenlicht bis 0.7), bläuliches Licht negative. exposure = Regler von -1 bis 1 für die Helligkeit, zu dunkle Fotos positiv.`;
 const ADJ_P=`Das Bild zeigt ein freigestelltes Kleidungsstück. Schätze, ob das Foto einen Farbstich oder eine falsche Helligkeit hat, zum Beispiel gelbliches Lampenlicht, durch das ein weißes Teil gelb wirkt. Antworte nur mit JSON: {"temp":0,"exposure":0}. temp = Regler von -1 bis 1, nötig damit das Teil wie bei neutralem Tageslicht aussieht: gelbes oder orangefarbenes Lampenlicht braucht positive Werte (kühler machen, typisches warmes Lampenlicht etwa 0.4, sehr starkes Glühbirnenlicht bis 0.7), bläuliches Licht negative. exposure = -1 bis 1, zu dunkel positiv. Wenn alles neutral wirkt, jeweils 0.`;
 const PIN_P=`Das Bild ist eine Outfit-Inspiration, oft ein Pinterest-Screenshot. Analysiere den Look wie eine Stylistin. Antworte nur mit JSON:
@@ -782,6 +786,26 @@ async function makeProduct(bmp,info,cat,onp,hint='',tier='',cutOnly=false){
   }
   return processPhoto(bmp,info,onp,cat);
 }
+
+// Echtes Foto freistellen: Gemini liefert nur die Maske, die Pixel bleiben deine
+async function geminiCut(bmp,info,cat){
+  const src=toCanvas(bmp,1024),b=await blobOf(src,.9);
+  const v=await S.sample.json(`Segmentiere in diesem Foto genau das Kleidungsstück „${info?.name||CATN[cat]||'Kleidungsstück'}“ (${CATN[cat]||cat}), ohne Boden, Hände, Körper, Bügel oder andere Gegenstände. Antworte nur mit JSON: [{"box_2d":[y0,x0,y1,x1],"mask":"data:image/png;base64,...","label":"..."}]. box_2d ist auf 0 bis 1000 normiert, mask ist eine Wahrscheinlichkeitsmaske als PNG innerhalb der Box.`,{images:[b],modelTier:'default'});
+  const e=(Array.isArray(v)?v:v?.masks||[v]).find(x=>x?.mask&&x?.box_2d);if(!e)throw new Error('keine Maske');
+  const [y0,x0,y1,x1]=e.box_2d.map(Number);const W=bmp.width,H=bmp.height;
+  const mimg=await new Promise((res,rej)=>{const im=new Image();im.onload=()=>res(im);im.onerror=rej;im.src=String(e.mask).startsWith('data:')?e.mask:'data:image/png;base64,'+e.mask});
+  const big=toCanvas(bmp,1400),bw=big.width,bh=big.height;
+  const m=document.createElement('canvas');m.width=bw;m.height=bh;const mg=m.getContext('2d');mg.imageSmoothingQuality='high';
+  mg.drawImage(mimg,x0/1000*bw,y0/1000*bh,(x1-x0)/1000*bw,(y1-y0)/1000*bh);
+  const md=mg.getImageData(0,0,bw,bh),a=md.data;let on=0;
+  for(let p=0;p<a.length;p+=4){const v=Math.max(a[p],a[p+3]===0?0:a[p]);const al=a[p+3]?v:0;const o=Math.max(0,Math.min(255,(al-90)*2.4));a[p+3]=o;if(o>128)on++}
+  if(on<bw*bh*.02)throw new Error('Maske zu klein');
+  mg.putImageData(md,0,0);
+  const g=big.getContext('2d');whiteBalance(big,mg.getImageData(0,0,bw,bh).data,{});
+  g.globalCompositeOperation='destination-in';g.drawImage(m,0,0);g.globalCompositeOperation='source-over';
+  let c=keepMain(big,cat);c=trim(c);if(!c)throw new Error('leer');
+  return{blob:await alphaBlob(c),w:c.width,h:c.height,cut:true,gen:'maske'};
+}
 async function origBmp(i){const b=await FUNDUS.getBlob(i.orig);if(!b)throw new Error('Original fehlt');return createImageBitmap(b)}
 async function regenItem(id,mode){
   const i=curItem(id);if(!i||!i.orig||S.genBusy)return;
@@ -789,7 +813,7 @@ async function regenItem(id,mode){
   S.genBusy=id;const back=()=>S.inReview?reviewSheet():itemSheet(id);back();
   try{
     const bmp=await origBmp(i);const say=t=>{const el=$('#pstepg');if(el)el.textContent=t.replace(' …','')};
-    const ph=mode==='orig'?(window.FUNDUS?.hasKey()?await makeProduct(bmp,i,i.cat,say,'','lite',true):await processPhoto(bmp,await aiOrient(bmp),say,i.cat)):await makeProduct(bmp,i,i.cat,say,hint,mode==='pro'?'pro':'');
+    const ph=mode==='orig'?await (async()=>{if(S.sample){try{say('Wird freigestellt …');return await geminiCut(bmp,i,i.cat)}catch(e){console.log('maske',e)}}return processPhoto(bmp,await aiOrient(bmp),say,i.cat)})():await makeProduct(bmp,i,i.cat,say,hint,mode==='pro'?'pro':'');
     const up=await S.assets.upload(ph.blob);const old=i.img;const patch={img:up.id,cut:ph.cut,gen:ph.gen||''};
     await col('items').doc(i.id).update(patch);if(S.revObj[id])S.revObj[id]={...S.revObj[id],...patch};
     if(old)S.assets.delete(old).catch(()=>{});toast(mode==='orig'?'Freigestellt':'Neues Produktbild');
@@ -839,7 +863,7 @@ async function addItems(files){
       setStep(j,'Wird gespeichert');
       const up=await S.assets.upload(ph.blob);const orig=await saveOrig(bmp);
       const id='i'+uid();
-      const it={id,img:up.id,orig,gen:ph.gen||'',trimmed:true,hcm:(+info.hcm>3&&+info.hcm<250)?Math.round(+info.hcm):0,cut:ph.cut,brand:String(info.brand||'').slice(0,40),model:'',name:String(info.name||'Neues Teil').slice(0,60),cat,colors:colorsOf(info.colors).slice(0,3),pattern:String(info.pattern||'').slice(0,20),material:String(info.material||'').slice(0,30),style:(Array.isArray(info.style)?info.style:[]).slice(0,4).map(s=>String(s).slice(0,20)),seasons:pick(info.seasons,SEAS.map(s=>s[0])),occ:pick(info.occ,OCC.map(o=>o[0])),formal:Math.min(5,Math.max(1,+info.formal||3)),statement:!!info.statement,added:dstr(),worn:0,last:null};
+      const it={id,img:up.id,orig,others:(Array.isArray(info.others)?info.others:[]).filter(o=>o&&CATN[o.cat]&&o.name).slice(0,5).map(o=>({cat:o.cat,name:String(o.name).slice(0,60)})),gen:ph.gen||'',trimmed:true,hcm:(+info.hcm>3&&+info.hcm<250)?Math.round(+info.hcm):0,cut:ph.cut,brand:String(info.brand||'').slice(0,40),model:'',name:String(info.name||'Neues Teil').slice(0,60),cat,colors:colorsOf(info.colors).slice(0,3),pattern:String(info.pattern||'').slice(0,20),material:String(info.material||'').slice(0,30),style:(Array.isArray(info.style)?info.style:[]).slice(0,4).map(s=>String(s).slice(0,20)),seasons:pick(info.seasons,SEAS.map(s=>s[0])),occ:pick(info.occ,OCC.map(o=>o[0])),formal:Math.min(5,Math.max(1,+info.formal||3)),statement:!!info.statement,added:dstr(),worn:0,last:null};
       await col('items').doc(id).set(it);S.revObj[id]=it;done.push(id);
     }catch(e){console.log(e);toast('Ein Foto konnte nicht verarbeitet werden.')}
     S.pending=S.pending.filter(x=>x!==j);URL.revokeObjectURL(j.url);if(S.batch)S.batch.d++;render();
@@ -860,6 +884,7 @@ function reviewSheet(){
 <div class="rvrow"><select id="rv-cat" aria-label="Kategorie">${CATS.map(([k,n])=>`<option value="${k}" ${i.cat===k?'selected':''}>${n}</option>`).join('')}</select><button class="chip" data-a="rot" data-id="${esc(id)}" data-deg="-90" aria-label="Nach links drehen">${IC.rotL}</button><button class="chip" data-a="rot" data-id="${esc(id)}" data-deg="90" aria-label="Nach rechts drehen">${IC.rotR}</button></div>
 ${gem?`<input id="rv-hint" class="inp" placeholder="Was stimmt nicht? (optional)">
 <div class="rvrow"><button class="chip" data-a="regen" data-id="${esc(id)}" ${busy}>Nochmal</button><button class="chip" data-a="regenpro" data-id="${esc(id)}" ${busy}>In Pro</button><button class="chip" data-a="useorig" data-id="${esc(id)}" ${busy}>Nur freistellen</button></div>`:''}
+${gem&&i.others?.length?`<div class="rvrow"><span class="mute" style="font-size:13px">Stattdessen:</span>${i.others.map((o,k)=>`<button class="chip" data-a="other" data-id="${esc(id)}" data-k="${k}" ${busy}>${esc(o.name)}</button>`).join('')}</div>`:''}
 <div class="rvbtns"><button class="btn ghost sm" data-a="revedit" data-id="${esc(id)}">Bearbeiten</button><button class="btn" data-a="revok" data-id="${esc(id)}" ${busy}>${S.revI<S.review.length-1?'Passt, weiter':'Passt'}</button></div></div>`);
   S.inReview=true;
 }
@@ -960,18 +985,20 @@ function canStyle(){const a=active();const has=c=>a.some(i=>i.cat===c);return(ha
 function outfitPrompt(){
   const p=P();const b=BODY.find(x=>x[0]===p.body);
   let pool=active().filter(i=>fits(i));if(pool.length<6)pool=active();
-  const lines=pool.slice(0,150).map(i=>[i.id,i.cat,(i.brand?i.brand+' ':'')+i.name,(i.colors||[]).map(c=>c.n).join('/'),i.pattern,i.material,(i.style||[]).join('/'),(i.seasons||[]).join('/'),'f'+i.formal,(i.statement?'statement':''),'getragen '+(i.worn||0)+'x',i.last?'zuletzt vor '+daysSince(i.last)+' T':'nie getragen',i.chance?'zweite Chance':''].join(' | ')).join('\n');
-  const pin=S.inspo.find(x=>x.id===S.inspoSel);
+  const lines=pool.slice(0,150).map(i=>[i.id,i.cat,(i.brand?i.brand+' ':'')+i.name+(+i.hcm>3?` (Länge ${i.hcm} cm)`:''),(i.colors||[]).map(c=>c.n).join('/'),i.pattern,i.material,(i.style||[]).join('/'),(i.seasons||[]).join('/'),'f'+i.formal,(i.statement?'statement':''),'getragen '+(i.worn||0)+'x',i.last?'zuletzt vor '+daysSince(i.last)+' T':'nie getragen',i.chance?'zweite Chance':''].join(' | ')).join('\n');
+  const pin=S.inspo.find(x=>x.id===S.inspoSel);const mood=S.inspoSel==='__mood'&&S.inspo.length;
+  const moodTxt=mood?`Moodboard (mehrere Pinterest-Pins, erkenne den gemeinsamen Stil und style 3 unterschiedliche Looks in diesem Stil):\n${S.inspo.slice(-12).map(x=>`- ${x.title}: ${x.vibe||''} Silhouette: ${x.silhouette||''}. Farben: ${(x.palette||[]).map(c=>c.n).join(', ')}. Teile: ${(x.pieces||[]).map(y=>y.desc).join('; ')}`).join('\n')}`:'';
   return `Du bist eine erfahrene Stylistin. Stelle 3 verschiedene Outfits ausschließlich aus dem Kleiderschrank unten zusammen.
 Anlass: ${OCCN[S.occ]}. Saison: ${SEASN[S.season]} in Deutschland.${S.vibe?`\nGewünschter Look oder Stimmung: "${S.vibe}". Richte alle drei Outfits danach aus.`:''}
 Profil: Körperform ${b?b[1]+' ('+b[2]+')':'nicht angegeben'}; Größe ${p.height?p.height+' cm':'nicht angegeben'}; Stil ${(p.styles||[]).join(', ')||'offen'}; mag: ${p.likes||'–'}; trägt nie: ${p.avoid||'–'}.
-${pin?`Vorlage (bitte so nah wie möglich nachstylen): ${pin.title}. ${pin.vibe} Silhouette: ${pin.silhouette}. Farben: ${(pin.palette||[]).map(c=>c.n).join(', ')}. Teile: ${(pin.pieces||[]).map(x=>x.desc).join('; ')}. Regeln: ${(pin.rules||[]).join('; ')}.`:''}
+${moodTxt}${pin?`Vorlage (bitte so nah wie möglich nachstylen): ${pin.title}. ${pin.vibe} Silhouette: ${pin.silhouette}. Farben: ${(pin.palette||[]).map(c=>c.n).join(', ')}. Teile: ${(pin.pieces||[]).map(x=>x.desc).join('; ')}. Regeln: ${(pin.rules||[]).join('; ')}.`:''}
 Regeln:
 - Nur IDs aus der Liste, jede ID höchstens einmal pro Outfit.
 - Jedes Outfit: ein Kleid ODER Oberteil plus Hose/Rock. Dazu Schuhe, wenn vorhanden. Im Herbst und Winter eine Jacke, wenn vorhanden. Tasche, Strumpfhose und Accessoires optional (Strumpfhose passt zu Rock oder Kleid).
 - Saison und Anlass müssen passen, auch die Formalität (f1 leger bis f5 festlich).
 - Stylingregeln: höchstens drei Farben außer Neutralen, eine klare Proportion (weit zu schmal), höchstens ein Statement-Teil, Materialien mischen, Schuhe passend zur Formalität, Silhouette zur Körperform ausbalancieren.
 - Bevorzuge Teile, die lange nicht oder nie getragen wurden, und Teile mit zweiter Chance.
+- Beim Nachstylen einer Vorlage: Ersetze ein Teil der Vorlage nur durch ein Teil mit gleicher Silhouette, Länge und Art. Hotpants oder kurze Shorts nur durch kurze Shorts oder einen Minirock, nie durch eine lange Hose; Minirock nicht durch Midi- oder Maxirock; Crop-Top nicht durch langes Shirt; Stiefel nicht durch Sneaker, wenn sie den Look prägen. Gibt es nichts wirklich Passendes, lass die Kategorie im Outfit weg und nenne das Teil in missing.
 Antworte nur mit JSON: {"outfits":[{"title":"2 bis 3 Wörter, poetisch","ids":["id1","id2"],"why":"1 bis 2 Sätze in Du-Form, warum es funktioniert","rules":["aus: ${RULES.join(', ')}"],"missing":[{"item":"Teil, das den Look perfekt machen würde","cat":"top|bottom|kleid|jacke|strumpf|schuhe|tasche|accessoire","search":"Suchbegriff mit Damen"}]}]}
 missing: 0 bis 2 Einträge, nur wenn es den Look deutlich verbessert. Mit Vorlage: nenne in missing die Schlüsselteile der Vorlage, für die im Schrank nichts Passendes ist (bis zu 3), damit der Look der Vorlage entspricht.
 Kleiderschrank (id | kategorie | name | farben | muster | material | stil | saisons | formalität | statement | getragen | zuletzt | chance):
@@ -1000,7 +1027,7 @@ async function generate(){
   S.busy=msgs[0];S.results=[];S.slide=0;render();
   tick=setInterval(()=>{m=(m+1)%msgs.length;S.busy=msgs[m];const el=$('#busyT');if(el)el.textContent=msgs[m]+' …'},1100);
   try{
-    if(S.sample){const v=await askJSON(outfitPrompt());S.results=(v.outfits||[]).map(clean).filter(o=>o.ids.length>=2).slice(0,3)}
+    if(S.sample){const v=await askJSON(outfitPrompt());const src=S.inspoSel||'';S.results=(v.outfits||[]).map(clean).filter(o=>o.ids.length>=2).slice(0,3).map(o=>({...o,src}))}
     if(!S.results.length)S.results=fallback();
     if(!S.results.length)toast('Dafür passt gerade nichts – probier eine andere Saison.');
     else{award(5,'Outfits gestylt','styled');if(S.inspoSel)toast('Pin als Vorlage genutzt')}
@@ -1116,6 +1143,15 @@ function dmInit(){
   });
 }
 const dmIds=()=>{const d=dm();return [...new Set(dmSorted(d).filter(k=>dmItems(rcat(k)).length).map(k=>d.sel[k]||dmItems(rcat(k))[0].id))]};
+function vRestyle(){
+  const pins=S.inspo,r=S.results,sel=S.inspoSel,src=r[0]?.src??sel;const pin=pins.find(x=>x.id===src);
+  return `<div class="sec" id="looks"><h2>Nachstylen</h2>
+<div class="hs pk"><button class="mood${sel==='__mood'?' on':''}" data-a="restyle" data-id="__mood">Mood<br>board</button>${[...pins].reverse().map(x=>`<button class="${sel===x.id?'on':''}" data-a="restyle" data-id="${esc(x.id)}" aria-label="${esc(x.title)} nachstylen"><img src="_blob/${esc(x.img)}" alt=""></button>`).join('')}</div>
+<div class="hs" style="margin-top:8px">${occChips()}</div></div>
+${S.busy?`<div class="sec"><div class="stage skel"></div><p class="mute">${esc(S.busy)} …</p></div>`:''}
+${!S.busy&&r.length?`<div class="sec srcl">${pin?`<img src="_blob/${esc(pin.img)}" alt=""><span><small class="mute">Nachgestylt nach</small><b>${esc(pin.title)}</b></span>`:src==='__mood'?`<span><small class="mute">Vorschläge aus</small><b>deinem Moodboard</b></span>`:`<span><b>Looks aus deinem Schrank</b></span>`}</div><div class="sec" style="margin-top:10px"><div class="car" id="car">${r.map((o,i)=>slide(o,i,r.length)).join('')}</div></div>`:''}
+${!S.busy&&!r.length?`<p class="mute sec" style="margin-top:10px">Tipp einen Pin oder „Moodboard“ an.</p>`:''}`;
+}
 function vStyle(){
   const pins=S.inspo;const r=S.results;
   return `
@@ -1138,7 +1174,7 @@ ${o.rules.length?`<div class="rules">${o.rules.map(x=>`<span>${esc(x)}</span>`).
 <div class="acts"><button class="btn" data-a="wear" data-o="${i}" ${o.worn?'disabled':''}>${o.worn?'Getragen ✓':'Heute getragen · +20 XP'}</button><button class="heart${o.savedId?' on':''}" data-a="saveo" data-o="${i}" aria-label="Look merken">${IC.heart}</button></div>
 ${o.missing.length?`<div class="gap"><h4>Das fehlt dir noch</h4>${o.missing.map(m=>`<div class="miss"><span class="gi">${ghostSvg(m.cat)}</span><div><b style="font-weight:500">${esc(m.item)}</b><div class="acts2"><button data-a="have">Hab ich schon</button><a href="https://www.vinted.de/catalog?search_text=${encodeURIComponent(m.search)}" target="_blank" rel="noopener">Second Hand</a></div></div></div>`).join('')}
 <div class="ad"><div class="ph">${ghostSvg(o.missing[0].cat)}</div><div><span class="lbl">Anzeige · Platzhalter</span><b>${esc(o.missing[0].item)}</b><span class="mute" style="font-size:14px">Partner-Shop · Preis folgt</span><br><a class="btn sm" href="https://www.google.com/search?tbm=shop&q=${encodeURIComponent(o.missing[0].search)}" target="_blank" rel="noopener">Zum Shop</a></div></div>
-<p class="note">Hier würde später ein passendes Produkt eines Partner-Shops stehen. Bis dahin führt der Button zur Shopping-Suche.</p></div>`:''}
+</div>`:''}
 </div>`;
 }
 
@@ -1166,7 +1202,7 @@ function vInspo(){
 <div class="sec" style="margin-top:12px;display:flex;justify-content:space-between;align-items:center;gap:12px"><h1 class="vt">Inspiration</h1><label class="btn ghost sm">${IC.plus}Pins<input type="file" accept="image/*" multiple data-file="pins" hidden></label></div>
 <div id="pprog" class="prog"></div>
 <div class="sec">${pins.length?`<div class="masonry">${[...pins].reverse().map(x=>`<button class="pin" data-a="pin" data-id="${esc(x.id)}"><img src="_blob/${esc(x.img)}" alt="" loading="lazy" style="aspect-ratio:${+x.w||3}/${+x.h||4}"><h3>${esc(x.title)}</h3><div class="dots">${(x.palette||[]).map(c=>`<i style="background:${esc(c.hex)}"></i>`).join('')}</div></button>`).join('')}</div>`:`<div class="empty">${S.loaded.inspo?'Noch keine Pins. Dein Moodboard startet hier.':'Wird geladen …'}</div>`}</div>
-${pins.length?`<div class="sec" id="looks"><h2>Nachgestylt</h2></div>${vStyle()}`:''}`;
+${pins.length?vRestyle():''}`;
 }
 
 
@@ -1244,8 +1280,8 @@ const tipsHtml=()=>`<ul class="tips" style="margin-top:10px"><li><b>Tageslicht s
 function itemSheet(id){
   const i=S.byId.get(id);if(!i)return;S.inReview=false;
   openSheet(`${S.rotBusy?`<div style="max-width:280px;margin:6px auto 0">${waitHtml('_blob/'+i.img,'Wird gedreht')}</div>`:`<div class="tile" style="max-width:280px;margin:6px auto 0"><img src="_blob/${esc(i.img)}" alt=""></div>`}
-<div class="row" style="justify-content:center;margin-top:10px">${i.orig&&window.FUNDUS?.hasKey()?`<button class="btn sm" data-a="regen" data-id="${esc(i.id)}" ${S.genBusy?'disabled':''}>Neues Produktbild</button><button class="btn ghost sm" data-a="useorig" data-id="${esc(i.id)}" ${S.genBusy?'disabled':''}>Nur freistellen</button>`:i.orig||!i.cut?`<button class="btn sm" data-a="recut" data-id="${esc(i.id)}">${i.cut?'Neu freistellen':'Freistellen und optimieren'}</button>`:`<label class="btn sm">Neu freistellen<input type="file" accept="image/*" data-file="replace" data-id="${esc(i.id)}" hidden></label>`}<label class="btn ghost sm">Foto ersetzen<input type="file" accept="image/*" data-file="replace" data-id="${esc(i.id)}" hidden></label></div><p class="note" id="cutM" style="text-align:center"></p>
-<div class="rotrow" style="margin-bottom:12px"><button class="btn ghost sm" data-a="rot" data-id="${esc(i.id)}" data-deg="-90" aria-label="90 Grad nach links drehen">${IC.rotL}90°</button><button class="btn ghost sm" data-a="rot" data-id="${esc(i.id)}" data-deg="180" aria-label="Auf den Kopf drehen">180°</button><button class="btn ghost sm" data-a="rot" data-id="${esc(i.id)}" data-deg="90" aria-label="90 Grad nach rechts drehen">${IC.rotR}90°</button></div>
+<div class="rvrow" style="justify-content:center;margin-top:10px">${i.orig&&window.FUNDUS?.hasKey()?`<button class="chip" data-a="regen" data-id="${esc(i.id)}" ${S.genBusy?'disabled':''}>Neues Produktbild</button><button class="chip" data-a="useorig" data-id="${esc(i.id)}" ${S.genBusy?'disabled':''}>Nur freistellen</button>`:i.orig||!i.cut?`<button class="chip" data-a="recut" data-id="${esc(i.id)}">${i.cut?'Neu freistellen':'Freistellen und optimieren'}</button>`:`<label class="chip">Neu freistellen<input type="file" accept="image/*" data-file="replace" data-id="${esc(i.id)}" hidden></label>`}<label class="chip">Foto ersetzen<input type="file" accept="image/*" data-file="replace" data-id="${esc(i.id)}" hidden></label></div><p class="note" id="cutM" style="text-align:center"></p>
+<div class="rvrow" style="justify-content:center;margin:8px 0 12px"><button class="chip" data-a="rot" data-id="${esc(i.id)}" data-deg="-90" aria-label="Nach links drehen">${IC.rotL}</button><button class="chip" data-a="rot" data-id="${esc(i.id)}" data-deg="180" aria-label="Auf den Kopf drehen">180°</button><button class="chip" data-a="rot" data-id="${esc(i.id)}" data-deg="90" aria-label="Nach rechts drehen">${IC.rotR}</button></div>
 <div class="paste" contenteditable="true" spellcheck="false" role="textbox" aria-label="Bild einfügen" data-paste="${esc(i.id)}">Bild einfügen: hier tippen, dann „Einfügen“</div>
 ${i.cut?`<details class="adj cln card" style="padding:4px 16px 14px;margin-top:4px" data-id="${esc(i.id)}"><summary>Bodenreste und Störendes entfernen</summary><div class="row" style="margin:2px 0 8px"><button class="chip${S.clnMode!=='piece'?' on':''}" data-a="clnmode" data-v="wand">Farbfläche</button><button class="chip${S.clnMode==='piece'?' on':''}" data-a="clnmode" data-v="piece">Ganzes Stück</button></div><p class="mute" style="margin:0 0 6px;font-size:14px">Tippe auf Bodenreste oder alles, was nicht zum Teil gehört.</p><canvas id="clnC" aria-label="Bild zum Antippen" style="touch-action:manipulation;cursor:crosshair"></canvas><div class="row" style="margin-top:10px"><button class="btn ghost sm" data-a="clnundo">Rückgängig</button><button class="btn sm" data-a="clnsave" data-id="${esc(i.id)}">Übernehmen</button></div></details>`:''}
 <details class="adj card" style="padding:4px 16px 14px;margin-top:8px" data-id="${esc(i.id)}"><summary>Farbe und Licht korrigieren</summary>
@@ -1324,6 +1360,8 @@ addEventListener('hashchange',()=>{const v=location.hash.slice(1);if(VIEWS[v]&&v
 
 /* ---------- actions ---------- */
 const A={
+  other:async t=>{const i=curItem(t.dataset.id),o=i?.others?.[+t.dataset.k];if(!o)return;const rest=[...i.others.filter((_,k)=>k!==+t.dataset.k),{cat:i.cat,name:i.name}];
+    const patch={cat:o.cat,name:o.name,others:rest,hcm:0,hcmTried:false,colors:[]};await col('items').doc(i.id).update(patch);if(S.revObj[i.id])S.revObj[i.id]={...S.revObj[i.id],...patch};regenItem(i.id,'')},
   rvflip:()=>{S.rvOrig=!S.rvOrig;reviewSheet()},
   imgtest:async t=>{const r=$('#imgtestR');t.disabled=true;r.textContent='Ich teste die Bild-KI … (ca. 3 Cent)';
     const c=document.createElement('canvas');c.width=512;c.height=640;const g=c.getContext('2d');g.fillStyle='#b5651d';g.fillRect(0,0,512,640);g.fillStyle='#1f4e8c';g.beginPath();g.moveTo(160,80);g.lineTo(352,80);g.lineTo(470,200);g.lineTo(410,260);g.lineTo(370,220);g.lineTo(370,580);g.lineTo(142,580);g.lineTo(142,220);g.lineTo(102,260);g.lineTo(42,200);g.closePath();g.fill();
@@ -1343,7 +1381,7 @@ const A={
   celeOff:()=>$('#cele').classList.remove('on'),
   prepoff:()=>prepOff(),
   quick:t=>{S.occ=t.dataset.v;go('inspo');generate()},
-  occ:t=>{S.occ=t.dataset.v;render()},
+  occ:t=>{S.occ=t.dataset.v;if(S.view==='inspo'&&S.inspoSel)generate();else render()},
   season:t=>{S.season=t.dataset.v;render()},
   pinsel:t=>{S.inspoSel=t.dataset.id||null;render()},
   gen:()=>generate(),
