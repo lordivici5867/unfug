@@ -34,9 +34,10 @@ h1,h2,h3{margin:0;font-weight:400;line-height:1.05;letter-spacing:-.02em}
 .streak[hidden]{display:none!important}
 .hs{gap:6px}
 .dmgrp{position:relative}.dmgrp+.dmrow,.dmrow+.dmgrp,.dmgrp+.dmgrp{margin-top:-16px}
+.tk{position:relative;z-index:3;pointer-events:none}.tk .dmsc,.tk .dml.act,.tk .dmrow{pointer-events:none}.tk .dmit img,.tk button,.tk .dmsel{pointer-events:auto}.tk .dml:not(.act) *{pointer-events:none!important}
 .dml{position:absolute;inset:0;pointer-events:none}.dml .dmrow{height:100%!important}.dml.act{pointer-events:auto}
 .dml .dmit{align-items:flex-start!important}.dml:not(.act) .dmtools,.dml:not(.act) .dmpin{display:none}
-.dmsel{position:absolute;right:8px;bottom:6px;display:flex;flex-direction:column;gap:4px;z-index:50}.dmsel .chip{min-height:26px;font-size:12px;padding:0 9px;background:rgba(255,255,255,.9)}.dmsel .chip.on{background:#111;color:#fff}
+.dmsel{position:absolute;right:8px;top:60px;display:flex;flex-direction:column;gap:4px;z-index:50}.dmsel .chip{min-height:26px;font-size:12px;padding:0 9px;background:rgba(255,255,255,.9)}.dmsel .chip.on{background:#111;color:#fff}
 .prow{gap:3px}.prow>.pc2{flex:0 0 44vw;max-width:240px}.pc2{position:relative;display:grid;gap:2px;font-size:14px}.pc2.skel{height:240px;background:var(--tile)}
 .pimg{display:grid;place-items:center;aspect-ratio:4/5;background:var(--tile);overflow:hidden;position:relative;color:inherit;text-decoration:none}
 .pimg img{width:100%;height:100%;object-fit:contain;padding:10px;position:relative;z-index:1;background:var(--tile)}
@@ -357,7 +358,7 @@ main{padding:0 16px 132px}
 .dmsc{display:flex;height:100%;overflow-x:auto;scroll-snap-type:x mandatory;padding-inline:calc(50% - var(--w)/2);scrollbar-width:none;overscroll-behavior-x:contain}
 .dmsc::-webkit-scrollbar{display:none}
 .dmit{flex:0 0 var(--w);height:100%;scroll-snap-align:center;display:flex;justify-content:center;align-items:flex-start;padding:0 6px}
-.dm-top .dmit,.dm-jacke .dmit,.dm-kleid .dmit{align-items:flex-end}
+.dm-top .dmit,.dm-jacke .dmit,.dm-kleid .dmit{align-items:flex-start}
 .dm-schuhe .dmit,.dm-tasche .dmit,.dm-accessoire .dmit{align-items:center}
 .dmit img{max-width:none;width:auto;flex:none;object-fit:contain;opacity:1;transform:scale(.9);transition:opacity .2s,transform .2s}
 .dmit.cur img{opacity:1;transform:none}
@@ -1138,7 +1139,13 @@ const DMN={jacke:'Jacke',top:'Oberteil',kleid:'Kleid',bottom:'Unterteil',strumpf
 const DM_H={jacke:150,top:150,kleid:270,bottom:210,strumpf:140,schuhe:90,tasche:100,accessoire:80};
 const _pxcm=()=>Math.max(1.9,Math.min(2.9,(innerHeight-250)/235));
 const HCM_DEF={jacke:72,top:60,kleid:100,bottom:100,strumpf:85,schuhe:14,tasche:28,accessoire:18};let PXCM=2.4;
-const hcmOf=i=>{const h=parseFloat(i.hcm)>3?parseFloat(i.hcm):HCM_DEF[i.cat]||50;if(i.hcmManual)return h;const w=parseFloat(i.wcm),ar=parseFloat(i.ar);if(w>3&&ar>.1){const hw=w/ar;return Math.max(h*.6,Math.min(h*1.6,(h+hw)/2))}return h};
+const TORSO=42,WIDE=/oversize|baggy|weit|boxy|wide|relaxed/i,SLIM=/slim|eng|fitted|tight|bodycon|figurbetont|ripp/i;
+const BODYW={top:46,jacke:50,kleid:44,bottom:38};
+function bodyFrac(bm,cat){const W=Math.min(400,bm.width),k=W/bm.width,H=Math.round(bm.height*k);const c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(bm,0,0,W,H);const a=g.getImageData(0,0,W,H).data;
+  const op=(x,y)=>a[(y*W+x)*4+3]>128;const gapMax=Math.max(2,Math.round(W*.01));
+  const span=y=>{const cx=W>>1;const go=dir=>{let x=cx,seen=false,gap=0,last=-1;while(x>=0&&x<W){if(op(x,y)){seen=true;gap=0;last=x}else if(seen){if(++gap>gapMax)break}else if(Math.abs(x-cx)>W*.2)break;x+=dir}return last};const l=go(-1),r=go(1);return l>=0&&r>=0?r-l+1:0};
+  const [a0,a1,pc]=cat==='bottom'?[.02,.07,.5]:cat==='kleid'?[.25,.4,.3]:[.4,.9,.2];const v=[];for(let y=Math.round(H*a0);y<=Math.round(H*a1);y+=Math.max(1,Math.round(H*.01)))v.push(span(y));v.sort((x,y)=>x-y);const m=v.filter(x=>x>0)[Math.floor(v.filter(x=>x>0).length*pc)]||0;return m>W*.08?m/W:0}
+const hcmOf=i=>{if(!i.hcmManual&&BODYW[i.cat]&&parseFloat(i.bf)>.05&&parseFloat(i.ar)>.1){const bw=BODYW[i.cat]*(WIDE.test(i.name||'')?1.1:SLIM.test(i.name||'')?.94:1);const h=bw/parseFloat(i.bf)/parseFloat(i.ar);const d=HCM_DEF[i.cat]||60;return Math.max(d*.35,Math.min(d*1.8,h))}const h=parseFloat(i.hcm)>3?parseFloat(i.hcm):HCM_DEF[i.cat]||50;if(i.hcmManual)return h;const w=parseFloat(i.wcm),ar=parseFloat(i.ar);if(w>3&&ar>.1){const hw=w/ar;return Math.max(h*.6,Math.min(h*1.6,(h+hw)/2))}return h};
 const rowH=c=>Math.min(420,Math.max(['schuhe','tasche','accessoire'].includes(c)?70:40,Math.round(Math.max(...dmItems(c).map(hcmOf),10)*PXCM))+6);
 let sizeQ=false;
 async function ensureSizes(){
@@ -1146,6 +1153,7 @@ async function ensureSizes(){
   for(const i of active().filter(i=>i.gen&&!i.clear).slice(0,60)){try{const bl=await FUNDUS.getBlob(i.img);if(!bl)continue;const bm=await createImageBitmap(bl);if(!hasAlpha(bm)){const t=flatBg(bm);const up=await S.assets.upload(await alphaBlob(t));const old=i.img;await col('items').doc(i.id).update({img:up.id,trimmed:true,clear:true});S.assets.delete(old).catch(()=>{})}else await col('items').doc(i.id).update({trimmed:true,clear:true})}catch(e){console.log('trim',e)}}
   for(const i of active().filter(i=>!i.hf1&&i.cut!==false&&HOLECATS.includes(i.cat)).slice(0,80)){try{const bl=await FUNDUS.getBlob(i.img);if(!bl)continue;const bm=await createImageBitmap(bl);if(!hasAlpha(bm)){await col('items').doc(i.id).update({hf1:true});continue}const c=document.createElement('canvas');c.width=bm.width;c.height=bm.height;c.getContext('2d').drawImage(bm,0,0);if(fixHoles(c)>c.width*c.height*.0005){const up=await S.assets.upload(await alphaBlob(c));const old=i.img;await col('items').doc(i.id).update({img:up.id,hf1:true});if(old!==i.orig)S.assets.delete(old).catch(()=>{})}else await col('items').doc(i.id).update({hf1:true})}catch(e){console.log('hf',e)}}
   for(const i of active().filter(i=>!i.tr3).slice(0,80)){try{const bl=await FUNDUS.getBlob(i.img);if(!bl)continue;const bm=await createImageBitmap(bl);const t=hasAlpha(bm)?trimAlpha(bm):null;if(t){const up=await S.assets.upload(await alphaBlob(t));const old=i.img;await col('items').doc(i.id).update({img:up.id,tr3:true,ar:+(t.width/t.height).toFixed(3)});if(old!==i.orig)S.assets.delete(old).catch(()=>{})}else await col('items').doc(i.id).update({tr3:true,ar:+(bm.width/bm.height).toFixed(3)})}catch(e){console.log('trim',e)}}
+  for(const i of active().filter(i=>i.tr3&&i.bfImg!==i.img&&BODYW[i.cat]).slice(0,80)){try{const bl=await FUNDUS.getBlob(i.img);if(!bl)continue;const bm=await createImageBitmap(bl);if(!hasAlpha(bm)){await col('items').doc(i.id).update({bfImg:i.img});continue}await col('items').doc(i.id).update({bfImg:i.img,bf:+bodyFrac(bm,i.cat).toFixed(4),ar:+(bm.width/bm.height).toFixed(3)})}catch(e){console.log('bf',e)}}
   if(!S.sample){sizeQ=false;return}const todo=active().filter(i=>!i.sz2);if(!todo.length){sizeQ=false;return}
   for(const i of todo.slice(0,40)){try{const b=await FUNDUS.getBlob(i.orig||i.img);if(!b)continue;
     let ar=0;try{const ib=await FUNDUS.getBlob(i.img);if(ib){const bm=await createImageBitmap(ib);ar=bm.width/bm.height}}catch(_){}
@@ -1164,26 +1172,28 @@ function vStyleWrap(){
   return `<div class="sec" style="margin-top:12px"><h1 style="font-size:44px;letter-spacing:-.04em">Style mich</h1><div class="seg" role="tablist"><button role="tab" aria-selected="${S.mode!=='dress'}" class="${S.mode!=='dress'?'on':''}" data-a="mode" data-v="ki">KI-Looks</button><button role="tab" aria-selected="${S.mode==='dress'}" class="${S.mode==='dress'?'on':''}" data-a="mode" data-v="dress">Dress Me</button></div></div>`+(S.mode==='dress'?vDress():vStyle());
 }
 const rcat=k=>String(k).split('#')[0];
+const ovr=(d,k)=>d.over&&k in d.over?!!d.over[k]:rcat(k)==='jacke';
 const dmSorted=d=>{const r=d.rows.slice().sort((x,y)=>DM_ORDER.indexOf(rcat(x))-DM_ORDER.indexOf(rcat(y)));
   // Jacken mit „überlagern“ kommen hinter das Oberteil bzw. Kleid und liegen darüber
-  const jk=r.filter(k=>rcat(k)==='jacke'&&d.over?.[k]);if(!jk.length)return r;const rest=r.filter(k=>!jk.includes(k));
+  const jk=r.filter(k=>rcat(k)==='jacke'&&ovr(d,k));if(!jk.length)return r;const rest=r.filter(k=>!jk.includes(k));
   let at=-1;rest.forEach((k,i)=>{if(['top','kleid'].includes(rcat(k)))at=i});if(at<0)return r;rest.splice(at+1,0,...jk);return rest};
-function dmRowHtml(k,d,H,layer){
+function dmRowHtml(k,d,H,layer,xs=''){
   const c=rcat(k),it=dmItems(c),extra=k.includes('#');
-  return `<div class="dmrow dm-${c}${layer?' lay':''}" style="height:${H}px;--h:${H}px" data-k="${esc(k)}"><div class="dmsc" data-cat="${esc(k)}">${it.map(i=>`<div class="dmit" data-id="${esc(i.id)}"><img src="_blob/${esc(i.img)}" alt="${esc(i.name)}" loading="lazy" draggable="false" style="height:${Math.round(Math.max(hcmOf(i)*PXCM,["schuhe","tasche","accessoire"].includes(i.cat)?64:0))}px"></div>`).join('')}</div>
-<div class="dmtools"><button class="dmt" data-a="dmover" data-v="${esc(k)}" aria-label="${layer?'Wieder als eigene Reihe':'Über das Teil darüber legen'}" aria-pressed="${!!d.over[k]}"${d.over[k]?' style="background:#111;color:#fff"':''}>${IC.layers}</button><button class="dmt" data-a="dmdup" data-v="${esc(c)}" aria-label="Noch eine Ebene ${DMN[c]}">${IC.plus}</button>${extra?`<button class="dmt" data-a="dmdel" data-v="${esc(k)}" aria-label="Ebene entfernen">${IC.x}</button>`:''}</div>
+  return `<div class="dmrow dm-${c}${layer?' lay':''}" style="height:${H}px;--h:${H}px;${xs}" data-k="${esc(k)}"><div class="dmsc" data-cat="${esc(k)}">${it.map(i=>`<div class="dmit" data-id="${esc(i.id)}"><img src="_blob/${esc(i.img)}" alt="${esc(i.name)}" loading="lazy" draggable="false" style="height:${Math.round(Math.max(hcmOf(i)*PXCM,["schuhe","tasche","accessoire"].includes(i.cat)?64:0))}px"></div>`).join('')}</div>
+<div class="dmtools"><button class="dmt" data-a="dmover" data-v="${esc(k)}" aria-label="${layer?'Wieder als eigene Reihe':'Über das Teil darüber legen'}" aria-pressed="${ovr(d,k)}"${ovr(d,k)?' style="background:#111;color:#fff"':''}>${IC.layers}</button><button class="dmt" data-a="dmdup" data-v="${esc(c)}" aria-label="Noch eine Ebene ${DMN[c]}">${IC.plus}</button>${extra?`<button class="dmt" data-a="dmdel" data-v="${esc(k)}" aria-label="Ebene entfernen">${IC.x}</button>`:''}</div>
 <button class="dmpin${d.pin[k]?' on':''}" data-a="dmpin" data-v="${esc(k)}" aria-label="${DMN[c]} festhalten" aria-pressed="${!!d.pin[k]}">${IC.pin}</button></div>`;
 }
 function vDress(){
   PXCM=_pxcm();setTimeout(ensureSizes,300);const d=dm();d.over=d.over||{};d.act=d.act||{};const rows=dmSorted(d);
   // Gruppen: eine Reihe plus alle direkt folgenden „überlagernden“ Reihen liegen exakt übereinander
-  const groups=[];for(const k of rows){if(d.over[k]&&groups.length&&dmItems(rcat(k)).length&&dmItems(rcat(groups[groups.length-1][0])).length)groups[groups.length-1].push(k);else groups.push([k])}
+  const groups=[];for(const k of rows){if(ovr(d,k)&&groups.length&&dmItems(rcat(k)).length&&dmItems(rcat(groups[groups.length-1][0])).length)groups[groups.length-1].push(k);else groups.push([k])}
   return `<div class="hs" style="margin-top:12px">${DM_ORDER.map(c=>`<button class="chip${d.rows.includes(c)?' on':''}" data-a="layer" data-v="${c}">${DMN[c]}</button>`).join('')}</div>
-<div class="dm">${groups.map(g=>{const c0=rcat(g[0]);
+<div class="dm">${groups.map((g,gi)=>{const c0=rcat(g[0]);const nx=groups[gi+1]&&rcat(groups[gi+1][0]);const UP=['top','jacke'];
+  const tuck=H=>UP.includes(c0)&&g.every(k=>UP.includes(rcat(k)))&&nx==='bottom'&&dmItems('bottom').length?`margin-bottom:${-Math.max(0,Math.round(H-TORSO*PXCM-6))}px;`:'';const tkc=H=>tuck(H)?' tk':'';
   if(!dmItems(c0).length)return `<div class="dmrow" style="height:${Math.min(DM_H[c0],84)}px"><button class="dmadd" data-a="add">${IC.plus}${DMN[c0]} hinzufügen</button></div>`;
-  if(g.length===1)return dmRowHtml(g[0],d,rowH(c0),false);
+  if(g.length===1)return dmRowHtml(g[0],d,rowH(c0),false,tuck(rowH(c0))).replace('class="dmrow','class="dmrow'+tkc(rowH(c0)));
   const H=Math.max(...g.map(k=>rowH(rcat(k))));const act=g.includes(d.act[g[0]])?d.act[g[0]]:g[g.length-1];
-  return `<div class="dmgrp" style="height:${H}px">${g.map((k,i)=>`<div class="dml${k===act?' act':''}" style="z-index:${i+1}">${dmRowHtml(k,d,H,true)}</div>`).join('')}
+  return `<div class="dmgrp${tkc(H)}" style="height:${H}px;${tuck(H)}">${g.map((k,i)=>`<div class="dml${k===act?' act':''}" style="z-index:${i+1}">${dmRowHtml(k,d,H,true)}</div>`).join('')}
 <div class="dmsel" role="group" aria-label="Ebene zum Wischen">${[...g].reverse().map(k=>`<button class="chip${k===act?' on':''}" data-a="dmact" data-g="${esc(g[0])}" data-v="${esc(k)}">${DMN[rcat(k)]}</button>`).join('')}</div></div>`}).join('')}</div>
 <div class="dmbar"><button class="btn ghost sm" data-a="shuffle">${IC.shuffle}Mischen</button><button class="heart" data-a="dmsave" aria-label="Look merken">${IC.heart}</button><button class="btn sm" data-a="dmwear">Heute getragen</button></div>`;
 }
@@ -1536,7 +1546,7 @@ const A={
   dmdup:t=>{const d=dm(),c=t.dataset.v;let n=2;while(d.rows.includes(c+'#'+n))n++;d.rows.push(c+'#'+n);d.over=d.over||{};d.over[c+'#'+n]=true;render()},
   dmdel:t=>{const d=dm(),k=t.dataset.v;d.rows=d.rows.filter(x=>x!==k);delete d.sel[k];delete d.pin[k];if(d.over)delete d.over[k];render()},
   dmact:t=>{const d=dm();d.act=d.act||{};d.act[t.dataset.g]=t.dataset.v;render()},
-  dmover:t=>{const d=dm(),k=t.dataset.v;d.over=d.over||{};d.over[k]=!d.over[k];render()},
+  dmover:t=>{const d=dm(),k=t.dataset.v;d.over=d.over||{};d.over[k]=!ovr(d,k);render()},
   dmpin:t=>{const d=dm(),c=t.dataset.v;d.pin[c]=!d.pin[c];t.classList.toggle('on',d.pin[c]);t.setAttribute('aria-pressed',d.pin[c])},
   shuffle:()=>{const d=dm();document.querySelectorAll('.dmsc').forEach(sc=>{const c=sc.dataset.cat,n=sc.children.length;if(d.pin[c]||n<2)return;let i;do{i=Math.floor(Math.random()*n)}while(i===sc._i&&n>1);sc.scrollTo({left:i*(sc._w||1),behavior:'smooth'})})},
   dmsave:async t=>{const ids=dmIds();if(ids.length<2){toast('Wähl mindestens zwei Teile.');return}await saveOutfit({title:'Mein Look',ids,pos:{},why:'',rules:[],missing:[]});t.classList.add('on');toast('Gemerkt')},
