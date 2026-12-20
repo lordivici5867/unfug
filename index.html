@@ -320,7 +320,7 @@ main{padding:0 16px 132px}
 .dmsc{display:flex;height:100%;overflow-x:auto;scroll-snap-type:x mandatory;padding-inline:calc(50% - var(--w)/2);scrollbar-width:none;overscroll-behavior-x:contain}
 .dmsc::-webkit-scrollbar{display:none}
 .dmit{flex:0 0 var(--w);height:100%;scroll-snap-align:center;display:grid;place-items:center;padding:2px 10px}
-.dmit img{max-width:100%;max-height:100%;object-fit:contain;mix-blend-mode:multiply;opacity:.3;transform:scale(.86);transition:opacity .2s,transform .2s}
+.dmit img{max-width:100%;max-height:100%;object-fit:contain;opacity:1;transform:scale(.9);transition:opacity .2s,transform .2s}
 .dmit.cur img{opacity:1;transform:none}
 .dmpin{position:absolute;top:2px;right:calc(50% - var(--w)/2 - 4px);width:36px;height:36px;border-radius:50%;display:grid;place-items:center;color:#111;background:rgba(255,255,255,.85);z-index:2;box-shadow:0 1px 6px rgba(0,0,0,.1)}
 .dmpin::after{content:"";position:absolute;inset:-4px}
@@ -1115,7 +1115,7 @@ ${false&&rail.length?`<div class="rail"><div class="hs">${rail.map(i=>`<button c
 ${false&&a.length?`<div class="sec card" style="display:grid;gap:10px"><div style="display:flex;justify-content:space-between;align-items:center"><h3 style="font-size:24px">Ausmist-Runde</h3><span class="xp">+15 XP je Teil</span></div><p style="margin:0">${cand.length?`${cand.length} ${cand.length===1?'Teil wartet':'Teile warten'} schon lange auf ihren Einsatz.`:'Gerade trägst du alles. Du kannst trotzdem deine am seltensten getragenen Teile durchgehen.'}</p><button class="btn ghost" data-a="declstart">Runde starten</button></div>`:''}
 <div class="sec frow">${S.items.length?`<button class="chip selb${S.sel?' on':''}" data-a="selmode">${S.sel?'Fertig':'Auswählen'}</button>`:''}<div class="hs"><button class="chip${S.cat==='alle'?' on':''}" data-a="cat" data-v="alle">Alle <small>${a.length}</small></button>${CATS.map(([k,n])=>{const c=a.filter(i=>i.cat===k).length;return c?`<button class="chip${S.cat===k?' on':''}" data-a="cat" data-v="${k}">${n} <small>${c}</small></button>`:''}).join('')}${out.length?`<button class="chip${S.cat==='aus'?' on':''}" data-a="cat" data-v="aus">Aussortiert <small>${out.length}</small></button>`:''}</div></div>
 <div class="sec" style="margin-top:14px">${S.pending.length&&S.batch?.n>1?`<div class="batch"><div class="sh"><b>Fotos werden optimiert</b><span class="mute">${S.batch.d} von ${S.batch.n}</span></div><div class="bar"><i style="width:${Math.round(S.batch.d/S.batch.n*100)}%"></i></div></div>`:''}${list.length||S.pending.length?`<div class="grid">${S.pending.map((j,k)=>waitHtml(j.url,j.step,k)).join('')}${list.map(i=>`<button class="it${S.sel?.has(i.id)?' on':''}" data-a="${S.sel?'pick':'item'}" data-id="${esc(i.id)}" ${S.sel?`aria-pressed="${S.sel.has(i.id)}"`:''}><div class="tile"><img src="_blob/${esc(i.img)}" alt="" loading="lazy">${S.sel?`<span class="chk">${IC.check}</span>`:''}</div><small class="br${i.brand?' on':''}">${esc(i.brand||'Ohne Marke')}</small><b>${esc(i.name)}</b></button>`).join('')}</div>`:`<div class="empty">${S.loaded.items?'Hier ist noch nichts. Fotografier deine ersten Teile.':'Schrank wird geladen …'}</div>`}</div>
-${S.sel?`<div class="selbar"><button class="btn ghost sm" data-a="selall" style="border-color:var(--line)">${S.sel.size===list.length&&list.length?'Keine':'Alle'}</button><button class="btn sm del" data-a="seldel" ${S.sel.size?'':'disabled'}>${S.sel.size?`${S.sel.size} ${S.sel.size===1?'Teil':'Teile'} löschen`:'Teile antippen'}</button></div>`:''}`;
+${S.sel?`<div class="selbar"><button class="btn ghost sm" data-a="selall" style="border-color:var(--line)">${S.sel.size===list.length&&list.length?'Keine':'Alle'}</button><button class="btn ghost sm" data-a="topins" ${S.sel.size?'':'disabled'} style="border-color:var(--line)">Zur Inspiration</button><button class="btn sm del" data-a="seldel" ${S.sel.size?'':'disabled'}>${S.sel.size?`${S.sel.size} ${S.sel.size===1?'Teil':'Teile'} löschen`:'Teile antippen'}</button></div>`:''}`;
 }
 
 function vInspo(){
@@ -1128,7 +1128,7 @@ function vInspo(){
 <p class="mute" style="margin:6px 0 0">Screenshots von Pinterest hochladen. Ich style sie aus deinem Schrank nach und zeige, was fehlt.</p><div id="pprog" class="prog"></div>
 ${dna.length?`<div class="sec card dna"><h3 style="font-size:24px">Deine Stil-DNA</h3><div class="sw2">${dna.map(c=>`<span><i style="background:${esc(c.hex)}"></i>${esc(c.n)}</span>`).join('')}</div>${Object.keys(words).length?`<p class="mute" style="margin:0">Taucht oft auf: ${esc(Object.entries(words).sort((a,b)=>b[1]-a[1]).slice(0,5).map(w=>w[0]).join(', '))}</p>`:''}</div>`:''}
 <div class="sec">${pins.length?`<div class="masonry">${[...pins].reverse().map(x=>`<button class="pin" data-a="pin" data-id="${esc(x.id)}"><img src="_blob/${esc(x.img)}" alt="" loading="lazy" style="aspect-ratio:${+x.w||3}/${+x.h||4}"><h3>${esc(x.title)}</h3><div class="dots">${(x.palette||[]).map(c=>`<i style="background:${esc(c.hex)}"></i>`).join('')}</div></button>`).join('')}</div>`:`<div class="empty">${S.loaded.inspo?'Noch keine Pins. Dein Moodboard startet hier.':'Wird geladen …'}</div>`}</div>
-${pins.length?`<div class="sec"><h2>Aus deinem Schrank</h2></div>${vStyle()}`:''}`;
+${pins.length?`<div class="sec" id="looks"><h2>Aus deinem Schrank nachgestylt</h2><p class="mute" style="margin:-6px 0 0">Tipp einen Pin an und wähle „Nachstylen“.</p></div>${vStyle()}`:''}`;
 }
 
 
@@ -1244,6 +1244,7 @@ function addSheet(){
 <div class="menu">
 <label class="mi">${IC.camera}<span><b>Foto aufnehmen</b><small>Kleidungsstück fotografieren</small></span><input type="file" accept="image/*" capture="environment" data-file="items" hidden></label>
 <label class="mi">${IC.image}<span><b>Produktbild hochladen</b><small>Aus deinen Fotos, auch mehrere</small></span><input type="file" accept="image/*" multiple data-file="items" hidden></label>
+<label class="mi">${IC.image}<span><b>Inspiration hochladen</b><small>Pinterest-Screenshots zum Nachstylen</small></span><input type="file" accept="image/*" multiple data-file="pins" hidden></label>
 <label class="mi">${IC.user}<span><b>Outfitbild hochladen</b><small>Foto von dir im Outfit, ich erkenne die Teile</small></span><input type="file" accept="image/*" data-file="outfit" hidden></label>
 </div>
 <p class="note" style="margin:18px 0 8px">Beste Qualität: In der Fotos-App das Kleidungsstück gedrückt halten, „Kopieren“ wählen und hier einfügen. Das iPhone stellt es frei.</p>
@@ -1320,7 +1321,10 @@ const A={
   wear:t=>{const o=S.results[+t.dataset.o];if(o){S.slide=+t.dataset.o;wear(o.ids,o)}},
   saveo:t=>{const o=S.results[+t.dataset.o];if(o){S.slide=+t.dataset.o;saveOutfit(o).then(render)}},
   chal:async()=>{if(needDb())return;await profReady;const p=structuredClone(P());const t=dstr();const keep=Object.keys(p.done||{}).sort().slice(-10);p.done=Object.fromEntries(keep.map(k=>[k,true]));p.done[t]=true;saveProf(p);await award(todayCh()[2],'Challenge geschafft','chal');render()},
-  add:()=>addSheet(),
+  add:()=>{const inp=document.querySelector('input[data-file=pins]');if(S.view==='inspo'&&inp){inp.click();return}addSheet()},
+  topins:async t=>{const ids=[...(S.sel||[])];if(!ids.length)return;t.disabled=true;t.textContent='Wird verschoben …';const files=[];
+    for(const id of ids){const i=S.byId.get(id);if(!i)continue;const b=await FUNDUS.getBlob(i.orig||i.img);if(b)files.push(new File([b],'pin.jpg',{type:b.type||'image/jpeg'}));await col('items').doc(id).delete();if(i.img)S.assets.delete(i.img).catch(()=>{});if(i.orig)S.assets.delete(i.orig).catch(()=>{})}
+    S.sel=null;go('inspo');if(files.length)addPins(files)},
   item:t=>itemSheet(t.dataset.id),
   pin:t=>pinSheet(t.dataset.id),
   saved:t=>savedSheet(t.dataset.id),
@@ -1335,7 +1339,7 @@ const A={
     for(const id of ids){const i=S.byId.get(id);t.textContent=`Lösche ${++n} von ${ids.length} …`;try{await col('items').doc(id).delete();if(i?.img)S.assets?.delete(i.img).catch(()=>{});if(i?.orig)S.assets?.delete(i.orig).catch(()=>{})}catch(e){console.log(e)}}
     S.sel=null;toast(`${ids.length} ${ids.length===1?'Teil':'Teile'} gelöscht`);render();
   },
-  restyle:t=>{S.inspoSel=t.dataset.id;const x=S.inspo.find(p=>p.id===t.dataset.id);if(x?.occ?.[0])S.occ=x.occ[0];closeSheet();go('inspo');generate()},
+  restyle:t=>{S.inspoSel=t.dataset.id;const x=S.inspo.find(p=>p.id===t.dataset.id);if(x?.occ?.[0])S.occ=x.occ[0];closeSheet();go('inspo');generate();setTimeout(()=>$('#looks')?.scrollIntoView({behavior:'smooth'}),80)},
   saveitem:async t=>{
     if(needDb())return;const id=t.dataset.id;
     const g=s=>[...document.querySelectorAll(s)].filter(e=>e.checked).map(e=>e.value);
