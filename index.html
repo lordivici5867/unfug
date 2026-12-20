@@ -313,6 +313,8 @@ main{padding:0 16px 132px}
 .selbar .del{background:var(--ink);color:var(--bg)}
 .pc.ghost>div{width:100%;height:100%;border:1.5px dashed #b4b1ab;border-radius:14px;background:rgba(255,255,255,.55);color:#8d8a84;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:6px;text-align:center}
 .pc.ghost .gimg{width:100%;height:100%;object-fit:contain;filter:grayscale(1) contrast(.85);opacity:.42}
+.qgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.qt{display:grid;gap:4px;padding:0;border:0;background:none;text-align:left;font:500 13px/1.2 var(--sans);color:var(--ink);cursor:pointer}
+.qim{display:block;aspect-ratio:3/4;border-radius:12px;overflow:hidden;background:#e6e4e0;outline:2px solid transparent;outline-offset:-2px}.qim img,.qim i{display:block;width:100%;height:100%;object-fit:cover}.qt.on .qim{outline:3px solid #111}.qt.on span:last-child{font-weight:700}
 .pc.ghost svg{width:44%;max-width:56px;height:auto}
 .pc.ghost small{font:500 13px/1.15 var(--sans);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .miss{display:grid;grid-template-columns:56px minmax(0,1fr);gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
@@ -1309,6 +1311,11 @@ ${pins.length?vRestyle():''}
 
 
 /* ---------- Shop: Teile finden, die zu deinem Schrank passen ---------- */
+const SEASON_NOW=()=>{const m=new Date().getMonth();return ['Winter','Winter','Frühling','Frühling','Frühling','Sommer','Sommer','Sommer','Herbst','Herbst','Herbst','Winter'][m]+' '+new Date().getFullYear()};
+const XROWS=[['trend','Trends, die zu dir passen',()=>`Recherchiere zuerst im Web die aktuellen Modetrends für ${SEASON_NOW()} (Vogue, Elle, Harper's Bazaar, Street Style, TikTok), wähle die 3 bis 4 Trends, die am besten zu ihrem Stil passen, und schlage dazu passende Produkte vor. Schreib bei why zuerst den Trend-Namen, dann warum er zu ihr passt.`],
+ ['c_top','Oberteile','Oberteile: Shirts, Blusen, Strick, Tops'],['c_bottom','Hosen & Röcke','Hosen und Röcke'],['c_kleid','Kleider','Kleider'],['c_jacke','Jacken & Mäntel','Jacken, Mäntel, Blazer'],['c_schuhe','Schuhe','Schuhe'],['c_acc','Schmuck & Accessoires','Schmuck, Gürtel, Haaraccessoires, Tücher, Sonnenbrillen'],['c_tasche','Taschen','Taschen']];
+const xrowQ=k=>{const r=XROWS.find(x=>x[0]===k);if(r)return typeof r[2]==='function'?r[2]():`Kategorie: ${r[2]}, die zu ihrem Stil passen und ihren Schrank ergänzen`;if(/^m\d+$/.test(k)){const c=XROWS.slice(1)[(+k.slice(1))%7];return `Noch mehr Entdeckungen, diesmal vor allem: ${c[2]}. Gern auch kleinere, unbekanntere Marken und Second Hand.`}return ''};
+const xrowT=k=>XROWS.find(x=>x[0]===k)?.[1]||(/^m\d+$/.test(k)?'Noch mehr für dich':'');
 const BASICQ='Basics zum Layern und Kombinieren: weiße Socken, schwarze Feinstrumpfhose, weißes Tanktop, weißes Longsleeve, schlichtes weißes T-Shirt, schwarzer Rollkragenpullover – jeweils ein Teil, gute Qualität';
 const QUIZ=[['aes','Welche Richtungen magst du?',['Skandi-minimal','Vintage & Second Hand','Romantisch & Spitze','Streetwear','Y2K','Preppy','Boho','Avantgarde','Grunge','Elegant & klassisch','Sportlich'],true],
  ['fit','Welche Passformen trägst du am liebsten?',['Figurbetont','Gerade','Oversize','Cropped','Lang & fließend'],true],
@@ -1316,8 +1323,16 @@ const QUIZ=[['aes','Welche Richtungen magst du?',['Skandi-minimal','Vintage & Se
  ['price','Wie viel gibst du pro Teil meist aus?',['bis 30 €','30–80 €','80–150 €','über 150 €'],false],
  ['no','Was trägst du nie?',['Bauchfrei','Kurze Röcke','Hohe Absätze','Logos','Glitzer','Rüschen','Neon'],true]];
 const quizTxt=()=>{const q=P().quiz||{};const t=QUIZ.filter(([k])=>q[k]?.length).map(([k,l])=>`${{aes:'Stilrichtungen',fit:'Passformen',col:'Farben',price:'Budget pro Teil',no:'Trägt nie'}[k]}: ${[].concat(q[k]).join(', ')}`).join('. ');return t?` Stil-Quiz: ${t}.`:''};
-function quizHtml(){const q=P().quiz||{};const done=QUIZ.filter(([k])=>q[k]?.length).length;
-  return `<div class="sec card" style="display:grid;gap:12px"><h2 style="font-size:22px;margin:0">Stil-Quiz</h2><p class="mute" style="margin:0;font-size:14px">${done}/${QUIZ.length} beantwortet · hilft bei Shop und Looks</p>${QUIZ.map(([k,l,opts,multi])=>`<div style="display:grid;gap:6px"><b style="font-weight:500;font-size:15px">${l}</b><div style="display:flex;flex-wrap:wrap;gap:6px">${opts.map(o=>{const on=[].concat(q[k]||[]).includes(o);return `<button class="chip${on?' on':''}" data-a="quiz" data-k="${k}" data-v="${esc(o)}" data-m="${multi?1:0}" aria-pressed="${on}">${esc(o)}</button>`}).join('')}</div></div>`).join('')}</div>`}
+const QIMG={aes:o=>`Fashion editorial photo of a full-body women's outfit in the style "${o}". One woman, natural pose, face cropped out or turned away, simple light studio background, soft daylight, realistic, no text, no logo.`,
+ fit:o=>`Fashion photo showing the clothing fit "${o}" on a women's outfit (top and bottoms), full body, face cropped out, light studio background, realistic, no text.`,
+ no:o=>`Product photo of a typical women's fashion item that represents "${o}", centered, light grey background, realistic, no text.`};
+const QCOL={'Neutrals':'linear-gradient(90deg,#efe9df,#cfc6b8,#a39b8f)','Erdtöne':'linear-gradient(90deg,#8a5a3b,#b07d4f,#6f6a3a)','Schwarz':'#111','Pastell':'linear-gradient(90deg,#f6d6de,#d8e6f5,#e8f3d6)','Knallige Akzente':'linear-gradient(90deg,#e8202a,#1f5bd8,#f5c400)','Muster':'repeating-linear-gradient(45deg,#222 0 6px,#f1f1f0 6px 12px)'};
+let qimgRun=false;
+async function ensureQuizImgs(){if(qimgRun||!S.sample||!FUNDUS.hasKey())return;qimgRun=true;try{for(const [k,,opts] of QUIZ){if(!QIMG[k])continue;for(const o of opts){const p=P();const m=p.quizImg||{};if(m[k+':'+o]||(S.qFail||=new Set()).has(k+':'+o))continue;
+  try{const r=await FUNDUS.genImage(null,QIMG[k](o),'lite',{aspect:'3:4'});const im=await createImageBitmap(r.blob);const c=document.createElement('canvas');const sc=Math.min(1,480/im.width);c.width=Math.round(im.width*sc);c.height=Math.round(im.height*sc);c.getContext('2d').drawImage(im,0,0,c.width,c.height);const up=await S.assets.upload(await blobOf(c,.82));const p2=P();p2.quizImg={...(p2.quizImg||{}),[k+':'+o]:up.id};await saveProf(p2);if(S.view==='profil')render()}
+  catch(e){console.log('quizimg',e);S.qFail.add(k+':'+o);if(['budget','bad_key','rate_limited'].includes(e?.code))return}}}}finally{qimgRun=false}}
+function quizHtml(){const q=P().quiz||{};const qi=P().quizImg||{};setTimeout(ensureQuizImgs,500);const done=QUIZ.filter(([k])=>q[k]?.length).length;
+  return `<div class="sec card" style="display:grid;gap:12px"><h2 style="font-size:22px;margin:0">Stil-Quiz</h2><p class="mute" style="margin:0;font-size:14px">${done}/${QUIZ.length} beantwortet · hilft bei Shop und Looks</p>${QUIZ.map(([k,l,opts,multi])=>`<div style="display:grid;gap:6px"><b style="font-weight:500;font-size:15px">${l}</b>${QIMG[k]?`<div class="qgrid">${opts.map(o=>{const on=[].concat(q[k]||[]).includes(o);const im=qi[k+':'+o];return `<button class="qt${on?' on':''}" data-a="quiz" data-k="${k}" data-v="${esc(o)}" data-m="${multi?1:0}" aria-pressed="${on}"><span class="qim">${im?`<img src="_blob/${esc(im)}" alt="" loading="lazy">`:'<i class="skel"></i>'}</span><span>${esc(o)}</span></button>`}).join('')}</div>`:`<div style="display:flex;flex-wrap:wrap;gap:6px">${opts.map(o=>{const on=[].concat(q[k]||[]).includes(o);return `<button class="chip${on?' on':''}" data-a="quiz" data-k="${k}" data-v="${esc(o)}" data-m="${multi?1:0}" aria-pressed="${on}">${QCOL[o]?`<i style="display:inline-block;width:16px;height:16px;border-radius:50%;margin-right:6px;vertical-align:-3px;background:${QCOL[o]};border:1px solid rgba(0,0,0,.12)"></i>`:''}${esc(o)}</button>`}).join('')}</div>`}</div>`).join('')}</div>`}
 function shopPrompt(q,focus){
   const p=P();const it=active().slice(0,60).map(i=>`${i.name} (${CATN[i.cat]||i.cat})`).join('; ');
   const pins=S.inspo.slice(-12).map(x=>`${x.title}: ${x.vibe||''} Farben: ${(x.palette||[]).map(c=>c.n).join(', ')}. Teile: ${(x.pieces||[]).map(y=>y.desc).join('; ')}`).join(' | ');
@@ -1333,9 +1348,9 @@ ${(()=>{const seen=[...new Set([...allShop(),...(S.wish||[]),...(S.taste||[]),..
 }
 async function shopFind(q,key='q',focus=null,silent=false){
   if(!S.sample){if(!silent)toast('Trag zuerst im Profil deinen Gemini-Schlüssel ein.');return}
-  S.shopSec=S.shopSec||{};const title=key==='bas'?'Basics für deine Looks':key==='q'?`Suche: ${q}`:focus?`Passt zu deinem Teil: ${focus.name}`:'Mehr für dich';
+  S.shopSec=S.shopSec||{};const title=xrowT(key)||(key==='bas'?'Basics für deine Looks':key==='q'?`Suche: ${q}`:focus?`Passt zu deinem Teil: ${focus.name}`:'Mehr für dich');
   S.shopSec[key]={title,item:focus?.id||'',items:[],busy:true};render();
-  const pimgs=key==='mix'||key==='bas'?(await Promise.all(S.inspo.slice(-12).sort(()=>Math.random()-.5).slice(0,3).map(x=>x.img?FUNDUS.getBlob(x.img).catch(()=>null):null))).filter(Boolean):[];
+  const pimgs=key==='mix'||key==='bas'||key==='trend'?(await Promise.all(S.inspo.slice(-12).sort(()=>Math.random()-.5).slice(0,3).map(x=>x.img?FUNDUS.getBlob(x.img).catch(()=>null):null))).filter(Boolean):[];
   try{let v;for(let t=0;t<3;t++){try{const r=await S.sample(shopPrompt(q,focus),{webSearch:true,modelTier:'default',...(pimgs.length?{images:pimgs}:{})});const m=String(r.text||'').match(/\{[\s\S]*\}/);v=m?JSON.parse(m[0]):{items:[]};
         const hosts=new Set((r.sources||[]).flatMap(x=>[x.title,(()=>{try{return new URL(x.url).hostname}catch(e){return''}})()]).map(h=>String(h||'').toLowerCase().replace(/^www\./,'')).filter(h=>h&&!h.includes('vertexaisearch')));
         const hostOf=u=>{try{return new URL(u).hostname.toLowerCase().replace(/^www\./,'')}catch(e){return''}};
@@ -1363,15 +1378,15 @@ ${wish?'':`<button class="pno" data-a="taste" data-v="nein" data-key="${esc(key)
 function vShop(){
   const w=S.wish||[];const tab=S.shopTab||'finden';S.shopSec=S.shopSec||{};
   if(!S.shopInit){S.shopInit=true;try{const c=JSON.parse(LS.get('fundusShop2')||'null');if(c&&c.d===dstr())Object.assign(S.shopSec,c.secs)}catch(e){}
-    if(S.sample&&S.shopSec.mix?.items?.length&&!S.shopSec.bas?.items?.length)setTimeout(()=>shopFind(BASICQ,'bas',null,true),60);
-    if(S.sample&&!S.shopSec.mix?.items?.length){setTimeout(async()=>{shopFind('','mix',null,true);setTimeout(()=>shopFind(BASICQ,'bas',null,true),300);if(S.shopQP)await S.shopQP;const pool=active().filter(i=>['bottom','top','jacke','kleid','schuhe'].includes(i.cat));const pick=pool.sort(()=>Math.random()-.5).slice(0,2);await Promise.all(pick.map((it,n)=>new Promise(r=>setTimeout(r,n*400)).then(()=>shopFind('','f'+n,it,true))))},60)}}
+    if(S.sample&&S.shopSec.mix?.items?.length){if(!S.shopSec.bas?.items?.length)setTimeout(()=>shopFind(BASICQ,'bas',null,true),60);['trend',...XROWS.slice(1).map(x=>x[0])].forEach((k,n)=>{if(!S.shopSec[k]?.items?.length)setTimeout(()=>shopFind(xrowQ(k),k,null,true),400+n*1800)})}
+    if(S.sample&&!S.shopSec.mix?.items?.length){setTimeout(async()=>{shopFind('','mix',null,true);setTimeout(()=>shopFind(BASICQ,'bas',null,true),300);setTimeout(()=>shopFind(xrowQ('trend'),'trend',null,true),150);XROWS.slice(1).forEach(([k],n)=>setTimeout(()=>{if(!S.shopSec[k]?.items?.length)shopFind(xrowQ(k),k,null,true)},2500+n*1800));if(S.shopQP)await S.shopQP;const pool=active().filter(i=>['bottom','top','jacke','kleid','schuhe'].includes(i.cat));const pick=pool.sort(()=>Math.random()-.5).slice(0,2);await Promise.all(pick.map((it,n)=>new Promise(r=>setTimeout(r,n*400)).then(()=>shopFind('','f'+n,it,true))))},60)}}
   const row=(key,sec)=>{const it=S.byId.get(sec.item);return `<div class="sec"><div class="srh">${it?`<span class="sri"><img src="_blob/${esc(it.img)}" alt=""></span>`:''}<h2>${it?`Passt zu: ${esc(it.name)}`:esc(sec.title)}</h2></div>
-<div class="hs prow">${!sec.busy&&!sec.items.length?'<p class="mute" style="font-size:14px">Gerade keine Treffer. Tipp unten auf „Neue Vorschläge“.</p>':sec.busy&&!sec.items.length?'<div class="pc2 skel"></div><div class="pc2 skel"></div>':sec.items.map((x,k)=>shopCard(x,key,k,false)).join('')}</div></div>`};
+<div class="hs prow">${!sec.busy&&!sec.items.length?'<p class="mute" style="font-size:14px">Gerade keine Treffer.</p>':sec.busy&&!sec.items.length?'<div class="pc2 skel"></div><div class="pc2 skel"></div>':sec.items.map((x,k)=>shopCard(x,key,k,false)).join('')}</div></div>`};
   return `<form class="sec" id="shopf" style="display:flex;gap:8px;margin-top:12px"><input id="shopq" class="inp" placeholder="Produkte, Marken, Looks" value="${esc(S.shopQ||'')}" style="flex:1"><button class="pfav big${tab==='wunsch'?' on':''}" type="button" data-a="shoptab" data-v="${tab==='wunsch'?'finden':'wunsch'}" aria-label="Wunschliste">${IC.heart}${w.length?`<i>${w.length}</i>`:''}</button></form>
 ${tab==='wunsch'?`<div class="sec"><h2>Wunschliste</h2>${w.length?`<div class="pgrid">${w.map((x,k)=>shopCard(x,'wish',k,true)).join('')}</div>`:`<p class="mute">Tippe bei einem Vorschlag auf das Herz.</p>`}</div>`:
-`${S.shopSec.q?row('q',S.shopSec.q):''}${['mix','bas','f0','f1'].filter(k=>S.shopSec[k]).map(k=>row(k,S.shopSec[k])).join('')}
+`${S.shopSec.q?row('q',S.shopSec.q):''}${['mix','trend','bas','f0','f1',...XROWS.slice(1).map(x=>x[0]),...Object.keys(S.shopSec).filter(k=>/^m\d+$/.test(k)).sort((a,b)=>a.slice(1)-b.slice(1))].filter(k=>S.shopSec[k]&&(S.shopSec[k].busy||S.shopSec[k].items.length||k==='mix')).map(k=>row(k,S.shopSec[k])).join('')}
 ${!S.sample?'<p class="mute sec">Trag im Profil deinen Gemini-Schlüssel ein, dann bekommst du Vorschläge.</p>':''}
-<div class="sec"><button class="chip" data-a="shopfit">Neue Vorschläge</button></div>`}`;
+<div class="sec" style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm" data-a="shopmore">Mehr laden</button><button class="chip" data-a="shopfit">Alles neu</button></div>`}`;
 }
 IC.layers='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M2 12l10 5 10-5M2 17l10 5 10-5M2 7l10-5 10 5-10 5L2 7Z"/></svg>';
 IC.x='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>';
@@ -1529,6 +1544,7 @@ const A={
     const c=document.createElement('canvas');c.width=512;c.height=640;const g=c.getContext('2d');g.fillStyle='#b5651d';g.fillRect(0,0,512,640);g.fillStyle='#1f4e8c';g.beginPath();g.moveTo(160,80);g.lineTo(352,80);g.lineTo(470,200);g.lineTo(410,260);g.lineTo(370,220);g.lineTo(370,580);g.lineTo(142,580);g.lineTo(142,220);g.lineTo(102,260);g.lineTo(42,200);g.closePath();g.fill();
     try{const b=await blobOf(c,.9);const x=await FUNDUS.genImage(b,productPrompt('top',{name:'Blaues T-Shirt'},''),'lite');LS.set('fundusLastErr',null);r.innerHTML='';const im=document.createElement('img');im.src=URL.createObjectURL(x.blob);im.style.cssText='width:100%;max-width:240px;border-radius:12px;display:block;margin:8px 0';const p=document.createElement('span');p.textContent='Funktioniert mit '+x.model+'.';r.append(p,im)}
     catch(e){r.textContent='Fehler ('+(e?.code||'?')+'): '+String(e?.message||e).slice(0,400)}t.disabled=false},
+  shopmore:()=>{let n=0;while(S.shopSec['m'+n])n++;shopFind(xrowQ('m'+n),'m'+n,null,false);setTimeout(()=>document.querySelector('[data-a=shopmore]')?.scrollIntoView({block:'end',behavior:'smooth'}),300)},
   shoptab:t=>{S.shopTab=t.dataset.v;render()},shopfit:()=>{S.shopSec={};S.shopInit=false;LS.set('fundusShop2',null);render()},
   wish:t=>{const x=(S.shopSec?.[t.dataset.key]?.items||[])[+t.dataset.k];if(!x)return;if(S.wish?.some(w=>w.name===x.name&&w.brand===x.brand))return;const id='w'+uid();col('wish').doc(id).set({...x,id,added:dstr()});const old=(S.taste||[]).find(y=>y.name===x.name&&y.brand===x.brand);const tid=old?.id||('t'+uid());col('taste').doc(tid).set({id:tid,name:x.name,brand:x.brand,cat:x.cat,v:'ja',at:dstr()});toast('Gemerkt, mehr in diese Richtung')},
   unwish:t=>{const x=S.wish?.[+t.dataset.k];if(x)col('wish').doc(x.id).delete()},
