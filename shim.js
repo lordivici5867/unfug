@@ -69,6 +69,7 @@
     throw last || err('no_model', 'Kein passendes Modell gefunden');
   }
   const textOf = j => (j?.candidates?.[0]?.content?.parts || []).map(p => p.text || '').join('');
+  const noThink = {};
   async function genText(prompt, opts = {}) {
     const parts = [{ text: prompt }];
     for (const im of opts.images || []) parts.push({ inline_data: { mime_type: im.type || 'image/jpeg', data: await b64(im) } });
@@ -76,7 +77,9 @@
     if (opts.search) body.tools = [{ google_search: {} }]; else if (opts.json) body.generationConfig = { responseMimeType: 'application/json' };
     const list = TEXT_MODELS[opts.modelTier === 'quick' ? 'quick' : 'default'];
     return withModels('text-' + (opts.modelTier === 'quick' ? 'q' : 'd'), list, async m => {
-      const j = await call(`${API}/models/${m}:generateContent`, body, opts.signal);
+      const tc = /gemini-3/.test(m) ? { thinkingLevel: 'low' } : /2\.5-flash(?!-lite)/.test(m) ? { thinkingBudget: 0 } : null;
+      let j; if (tc && !noThink[m]) { try { j = await call(`${API}/models/${m}:generateContent`, { ...body, generationConfig: { ...(body.generationConfig || {}), thinkingConfig: tc } }, opts.signal) } catch (e) { if (!/think/i.test(e?.message || '')) throw e; noThink[m] = true } }
+      if (!j) j = await call(`${API}/models/${m}:generateContent`, body, opts.signal);
       const t = textOf(j); if (!t) throw err('empty', 'Leere Antwort');
       const sources = (j?.candidates?.[0]?.groundingMetadata?.groundingChunks || []).map(c => c.web).filter(w => w?.uri).map(w => ({ url: w.uri, title: w.title || w.uri }));
       return { text: t, sources };

@@ -714,6 +714,22 @@ function trim(c){
   const p=Math.round(Math.max(w,h)*.03);x0=Math.max(0,x0-p);y0=Math.max(0,y0-p);x1=Math.min(w-1,x1+p);y1=Math.min(h-1,y1+p);
   const o=document.createElement('canvas');o.width=x1-x0+1;o.height=y1-y0+1;o.getContext('2d').drawImage(c,x0,y0,o.width,o.height,0,0,o.width,o.height);return o;
 }
+const HOLECATS=['top','jacke','kleid','bottom','strumpf'];
+function fixHoles(c){try{const W=c.width,H=c.height,g=c.getContext('2d',{willReadFrequently:true}),d=g.getImageData(0,0,W,H),px=d.data;
+  const k=Math.min(1,360/Math.max(W,H)),w=Math.max(8,Math.round(W*k)),h=Math.max(8,Math.round(H*k)),N=w*h;
+  const sm=document.createElement('canvas');sm.width=w;sm.height=h;const sg=sm.getContext('2d',{willReadFrequently:true});sg.drawImage(c,0,0,w,h);const sd=sg.getImageData(0,0,w,h).data;
+  let m=new Uint8Array(N);for(let p=0;p<N;p++)m[p]=sd[p*4+3]>128?1:0;
+  const r=Math.max(2,Math.round(Math.max(w,h)*.03));
+  const morph=(a,dil)=>{const t=new Uint8Array(N),o=new Uint8Array(N);
+    for(let y=0;y<h;y++)for(let x=0;x<w;x++){let v=dil?0:1;for(let j=Math.max(0,x-r);j<=Math.min(w-1,x+r);j++){const q=a[y*w+j];if(dil?q:!q){v=dil?1:0;break}}t[y*w+x]=v}
+    for(let x=0;x<w;x++)for(let y=0;y<h;y++){let v=dil?0:1;for(let j=Math.max(0,y-r);j<=Math.min(h-1,y+r);j++){const q=t[j*w+x];if(dil?q:!q){v=dil?1:0;break}}o[y*w+x]=v}return o};
+  const cl=morph(morph(m,true),false);
+  const out=new Uint8Array(N),q=new Int32Array(N);let qh=0,qt=0;const seed=p=>{if(!out[p]&&!cl[p]){out[p]=1;q[qt++]=p}};
+  for(let x=0;x<w;x++){seed(x);seed((h-1)*w+x)}for(let y=0;y<h;y++){seed(y*w);seed(y*w+w-1)}
+  while(qh<qt){const p=q[qh++],x=p%w;if(x>0)seed(p-1);if(x<w-1)seed(p+1);if(p>=w)seed(p-w);if(p<N-w)seed(p+w)}
+  const near=morph(out,true);let n=0;
+  for(let y=0;y<H;y++){const sy=Math.min(h-1,(y*k)|0);for(let x=0;x<W;x++){const sp=sy*w+Math.min(w-1,(x*k)|0);if(near[sp])continue;const i=(y*W+x)*4;if(px[i+3]<250){const a=px[i+3]/255;px[i]=Math.round(px[i]*a+241*(1-a));px[i+1]=Math.round(px[i+1]*a+241*(1-a));px[i+2]=Math.round(px[i+2]*a+240*(1-a));px[i+3]=255;n++}}}
+  if(n)g.putImageData(d,0,0);return n}catch(e){console.log('holes',e);return 0}}
 function trimAlpha(bm){const c=document.createElement('canvas');c.width=bm.width;c.height=bm.height;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(bm,0,0);const d=g.getImageData(0,0,c.width,c.height).data;let x0=c.width,y0=c.height,x1=-1,y1=-1;
   for(let y=0;y<c.height;y++)for(let x=0;x<c.width;x++)if(d[(y*c.width+x)*4+3]>24){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}
   if(x1<0)return null;const p=2;x0=Math.max(0,x0-p);y0=Math.max(0,y0-p);x1=Math.min(c.width-1,x1+p);y1=Math.min(c.height-1,y1+p);const w=x1-x0+1,h=y1-y0+1;
@@ -794,8 +810,8 @@ async function makeProduct(bmp,info,cat,onp,hint='',tier='',cutOnly=false){
       const hx=(info?.colors?.[0]?.hex||'').replace('#','');const lum=hx.length===6?(.299*parseInt(hx.slice(0,2),16)+.587*parseInt(hx.slice(2,4),16)+.114*parseInt(hx.slice(4,6),16)):0;
       const soft=lum>185||/spitze|spitzen|lace|mesh|tüll|tuell|transparent|netz|chiffon|organza|weiß|weiss|creme|ecru|offwhite|elfenbein/i.test(`${info?.name||''} ${info?.material||''} ${info?.pattern||''}`);
       let c=soft?null:keyBg(im);
-      if(c){const t=trim(keepMain(c,cat));const sc=document.createElement('canvas');sc.width=sc.height=64;const sg=sc.getContext('2d');if(t)sg.drawImage(t,0,0,64,64);const ad=sg.getImageData(0,0,64,64).data;let on=0;for(let i=3;i<ad.length;i+=4)if(ad[i]>128)on++;c=t&&on>64*64*.18&&t.width*t.height>im.width*im.height*.12?t:null;if(c)return{blob:await alphaBlob(c),w:c.width,h:c.height,cut:true,gen:g.model}}
-      {const t=flatBg(im);return{blob:await alphaBlob(t),w:t.width,h:t.height,cut:true,gen:g.model}}
+      if(c){const t=trim(keepMain(c,cat));const sc=document.createElement('canvas');sc.width=sc.height=64;const sg=sc.getContext('2d');if(t)sg.drawImage(t,0,0,64,64);const ad=sg.getImageData(0,0,64,64).data;let on=0;for(let i=3;i<ad.length;i+=4)if(ad[i]>128)on++;c=t&&on>64*64*.18&&t.width*t.height>im.width*im.height*.12?t:null;if(c&&HOLECATS.includes(cat))fixHoles(c);if(c)return{blob:await alphaBlob(c),w:c.width,h:c.height,cut:true,gen:g.model}}
+      {const t=flatBg(im);if(HOLECATS.includes(cat))fixHoles(t);return{blob:await alphaBlob(t),w:t.width,h:t.height,cut:true,gen:g.model}}
 
     }catch(e){console.log('gemini',e);
       LS.set('fundusLastErr',new Date().toLocaleString('de-DE')+' · '+String(e?.code||'')+' · '+String(e?.message||e).slice(0,300));
@@ -1128,6 +1144,7 @@ let sizeQ=false;
 async function ensureSizes(){
   if(sizeQ)return;sizeQ=true;
   for(const i of active().filter(i=>i.gen&&!i.clear).slice(0,60)){try{const bl=await FUNDUS.getBlob(i.img);if(!bl)continue;const bm=await createImageBitmap(bl);if(!hasAlpha(bm)){const t=flatBg(bm);const up=await S.assets.upload(await alphaBlob(t));const old=i.img;await col('items').doc(i.id).update({img:up.id,trimmed:true,clear:true});S.assets.delete(old).catch(()=>{})}else await col('items').doc(i.id).update({trimmed:true,clear:true})}catch(e){console.log('trim',e)}}
+  for(const i of active().filter(i=>!i.hf1&&i.cut!==false&&HOLECATS.includes(i.cat)).slice(0,80)){try{const bl=await FUNDUS.getBlob(i.img);if(!bl)continue;const bm=await createImageBitmap(bl);if(!hasAlpha(bm)){await col('items').doc(i.id).update({hf1:true});continue}const c=document.createElement('canvas');c.width=bm.width;c.height=bm.height;c.getContext('2d').drawImage(bm,0,0);if(fixHoles(c)>c.width*c.height*.0005){const up=await S.assets.upload(await alphaBlob(c));const old=i.img;await col('items').doc(i.id).update({img:up.id,hf1:true});if(old!==i.orig)S.assets.delete(old).catch(()=>{})}else await col('items').doc(i.id).update({hf1:true})}catch(e){console.log('hf',e)}}
   for(const i of active().filter(i=>!i.tr3).slice(0,80)){try{const bl=await FUNDUS.getBlob(i.img);if(!bl)continue;const bm=await createImageBitmap(bl);const t=hasAlpha(bm)?trimAlpha(bm):null;if(t){const up=await S.assets.upload(await alphaBlob(t));const old=i.img;await col('items').doc(i.id).update({img:up.id,tr3:true,ar:+(t.width/t.height).toFixed(3)});if(old!==i.orig)S.assets.delete(old).catch(()=>{})}else await col('items').doc(i.id).update({tr3:true,ar:+(bm.width/bm.height).toFixed(3)})}catch(e){console.log('trim',e)}}
   if(!S.sample){sizeQ=false;return}const todo=active().filter(i=>!i.sz2);if(!todo.length){sizeQ=false;return}
   for(const i of todo.slice(0,40)){try{const b=await FUNDUS.getBlob(i.orig||i.img);if(!b)continue;
@@ -1291,7 +1308,7 @@ ${wish?'':`<button class="pno" data-a="taste" data-v="nein" data-key="${esc(key)
 function vShop(){
   const w=S.wish||[];const tab=S.shopTab||'finden';S.shopSec=S.shopSec||{};
   if(!S.shopInit){S.shopInit=true;try{const c=JSON.parse(LS.get('fundusShop2')||'null');if(c&&c.d===dstr())Object.assign(S.shopSec,c.secs)}catch(e){}
-    if(S.sample&&!S.shopSec.mix?.items?.length){setTimeout(async()=>{if(S.shopQP)await S.shopQP;await shopFind('','mix',null,true);const pool=active().filter(i=>['bottom','top','jacke','kleid','schuhe'].includes(i.cat));const pick=pool.sort(()=>Math.random()-.5).slice(0,2);for(let n=0;n<pick.length;n++)await shopFind('','f'+n,pick[n],true)},60)}}
+    if(S.sample&&!S.shopSec.mix?.items?.length){setTimeout(async()=>{shopFind('','mix',null,true);if(S.shopQP)await S.shopQP;const pool=active().filter(i=>['bottom','top','jacke','kleid','schuhe'].includes(i.cat));const pick=pool.sort(()=>Math.random()-.5).slice(0,2);await Promise.all(pick.map((it,n)=>new Promise(r=>setTimeout(r,n*400)).then(()=>shopFind('','f'+n,it,true))))},60)}}
   const row=(key,sec)=>{const it=S.byId.get(sec.item);return `<div class="sec"><div class="srh">${it?`<span class="sri"><img src="_blob/${esc(it.img)}" alt=""></span>`:''}<h2>${it?`Passt zu: ${esc(it.name)}`:esc(sec.title)}</h2></div>
 <div class="hs prow">${!sec.busy&&!sec.items.length?'<p class="mute" style="font-size:14px">Gerade keine Treffer. Tipp unten auf „Neue Vorschläge“.</p>':sec.busy&&!sec.items.length?'<div class="pc2 skel"></div><div class="pc2 skel"></div>':sec.items.map((x,k)=>shopCard(x,key,k,false)).join('')}</div></div>`};
   return `<form class="sec" id="shopf" style="display:flex;gap:8px;margin-top:12px"><input id="shopq" class="inp" placeholder="Produkte, Marken, Looks" value="${esc(S.shopQ||'')}" style="flex:1"><button class="pfav big${tab==='wunsch'?' on':''}" type="button" data-a="shoptab" data-v="${tab==='wunsch'?'finden':'wunsch'}" aria-label="Wunschliste">${IC.heart}${w.length?`<i>${w.length}</i>`:''}</button></form>
