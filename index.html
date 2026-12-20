@@ -347,7 +347,7 @@ main{padding:0 16px 132px}
 .seg button{min-height:40px;border-radius:999px;font:500 15px var(--sans)}
 .seg button.on{background:var(--ink);color:var(--bg)}
 .dm{margin:10px -16px 0;background:var(--tile);padding:10px 0 14px}
-.dmrow{position:relative;--w:min(62vw,270px)}
+.dmrow{position:relative;--w:min(74vw,320px)}
 .dmrow+.dmrow{margin-top:-16px}
 .dmrow.over{margin-top:calc(var(--h) * -.62)}
 .dmrow.over .dmit img{filter:drop-shadow(0 4px 10px rgba(0,0,0,.18))}
@@ -359,7 +359,7 @@ main{padding:0 16px 132px}
 .dmit{flex:0 0 var(--w);height:100%;scroll-snap-align:center;display:flex;justify-content:center;align-items:flex-start;padding:0 6px}
 .dm-top .dmit,.dm-jacke .dmit,.dm-kleid .dmit{align-items:flex-end}
 .dm-schuhe .dmit,.dm-tasche .dmit,.dm-accessoire .dmit{align-items:center}
-.dmit img{max-width:100%;width:auto;object-fit:contain;opacity:1;transform:scale(.9);transition:opacity .2s,transform .2s}
+.dmit img{max-width:none;width:auto;flex:none;object-fit:contain;opacity:1;transform:scale(.9);transition:opacity .2s,transform .2s}
 .dmit.cur img{opacity:1;transform:none}
 .dmpin{position:absolute;top:2px;right:calc(50% - var(--w)/2 - 4px);width:36px;height:36px;border-radius:50%;display:grid;place-items:center;color:#111;background:rgba(255,255,255,.85);z-index:2;box-shadow:0 1px 6px rgba(0,0,0,.1)}
 .dmpin::after{content:"";position:absolute;inset:-4px}
@@ -714,6 +714,10 @@ function trim(c){
   const p=Math.round(Math.max(w,h)*.03);x0=Math.max(0,x0-p);y0=Math.max(0,y0-p);x1=Math.min(w-1,x1+p);y1=Math.min(h-1,y1+p);
   const o=document.createElement('canvas');o.width=x1-x0+1;o.height=y1-y0+1;o.getContext('2d').drawImage(c,x0,y0,o.width,o.height,0,0,o.width,o.height);return o;
 }
+function trimAlpha(bm){const c=document.createElement('canvas');c.width=bm.width;c.height=bm.height;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(bm,0,0);const d=g.getImageData(0,0,c.width,c.height).data;let x0=c.width,y0=c.height,x1=-1,y1=-1;
+  for(let y=0;y<c.height;y++)for(let x=0;x<c.width;x++)if(d[(y*c.width+x)*4+3]>24){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}
+  if(x1<0)return null;const p=2;x0=Math.max(0,x0-p);y0=Math.max(0,y0-p);x1=Math.min(c.width-1,x1+p);y1=Math.min(c.height-1,y1+p);const w=x1-x0+1,h=y1-y0+1;
+  if(w>c.width*.96&&h>c.height*.96)return null;const o=document.createElement('canvas');o.width=w;o.height=h;o.getContext('2d').drawImage(c,x0,y0,w,h,0,0,w,h);return o}
 const alphaBlob=c=>new Promise(r=>c.toBlob(b=>b&&b.type==='image/webp'?r(b):c.toBlob(r,'image/png'),'image/webp',.9));
 function rotateCanvas(c,deg){
   deg=((+deg||0)%360+360)%360;if(deg>180)deg-=360;if(Math.abs(deg)<.5)return c;
@@ -1116,7 +1120,7 @@ ${setup?`<div class="sec card slim"><div><h3>${a.length} von 12 Teilen im Schran
 
 const DMN={jacke:'Jacke',top:'Oberteil',kleid:'Kleid',bottom:'Unterteil',strumpf:'Strumpfhose',schuhe:'Schuhe',tasche:'Tasche',accessoire:'Accessoire'};
 const DM_H={jacke:150,top:150,kleid:270,bottom:210,strumpf:140,schuhe:90,tasche:100,accessoire:80};
-const _pxcm=()=>Math.max(2.4,Math.min(3.6,(innerHeight-250)/190));
+const _pxcm=()=>Math.max(1.9,Math.min(2.9,(innerHeight-250)/235));
 const HCM_DEF={jacke:72,top:60,kleid:100,bottom:100,strumpf:85,schuhe:14,tasche:28,accessoire:18};let PXCM=2.4;
 const hcmOf=i=>{const h=parseFloat(i.hcm)>3?parseFloat(i.hcm):HCM_DEF[i.cat]||50;if(i.hcmManual)return h;const w=parseFloat(i.wcm),ar=parseFloat(i.ar);if(w>3&&ar>.1){const hw=w/ar;return Math.max(h*.6,Math.min(h*1.6,(h+hw)/2))}return h};
 const rowH=c=>Math.min(420,Math.max(['schuhe','tasche','accessoire'].includes(c)?70:40,Math.round(Math.max(...dmItems(c).map(hcmOf),10)*PXCM))+6);
@@ -1124,6 +1128,7 @@ let sizeQ=false;
 async function ensureSizes(){
   if(sizeQ)return;sizeQ=true;
   for(const i of active().filter(i=>i.gen&&!i.clear).slice(0,60)){try{const bl=await FUNDUS.getBlob(i.img);if(!bl)continue;const bm=await createImageBitmap(bl);if(!hasAlpha(bm)){const t=flatBg(bm);const up=await S.assets.upload(await alphaBlob(t));const old=i.img;await col('items').doc(i.id).update({img:up.id,trimmed:true,clear:true});S.assets.delete(old).catch(()=>{})}else await col('items').doc(i.id).update({trimmed:true,clear:true})}catch(e){console.log('trim',e)}}
+  for(const i of active().filter(i=>!i.tr3).slice(0,80)){try{const bl=await FUNDUS.getBlob(i.img);if(!bl)continue;const bm=await createImageBitmap(bl);const t=hasAlpha(bm)?trimAlpha(bm):null;if(t){const up=await S.assets.upload(await alphaBlob(t));const old=i.img;await col('items').doc(i.id).update({img:up.id,tr3:true,ar:+(t.width/t.height).toFixed(3)});if(old!==i.orig)S.assets.delete(old).catch(()=>{})}else await col('items').doc(i.id).update({tr3:true,ar:+(bm.width/bm.height).toFixed(3)})}catch(e){console.log('trim',e)}}
   if(!S.sample){sizeQ=false;return}const todo=active().filter(i=>!i.sz2);if(!todo.length){sizeQ=false;return}
   for(const i of todo.slice(0,40)){try{const b=await FUNDUS.getBlob(i.orig||i.img);if(!b)continue;
     let ar=0;try{const ib=await FUNDUS.getBlob(i.img);if(ib){const bm=await createImageBitmap(ib);ar=bm.width/bm.height}}catch(_){}
@@ -1256,7 +1261,7 @@ Inspiration (Pinterest): ${pins||'keine'}.
 Beim Nachstylen fehlte zuletzt: ${miss||'nichts notiert'}.
 Stil: ${(p.styles||[]).join(', ')||'offen'}. Mag: ${p.likes||'-'}. Vermeidet: ${p.avoid||'-'}.${(p.brands||[]).length?` Ihre Lieblingsmarken: ${p.brands.join(', ')}. Schlage bevorzugt Teile dieser Marken vor (etwa die Hälfte), den Rest von Marken mit ähnlichem Stil und Preisniveau.`:''}
 ${(()=>{const t=(S.taste||[]).slice(-40);const ja=t.filter(x=>x.v==='ja').map(x=>`${x.brand} ${x.name}`),nein=t.filter(x=>x.v==='nein').map(x=>`${x.brand} ${x.name}`);return (ja.length?`Diese Vorschläge fand sie gut: ${ja.join('; ')}. `:'')+(nein.length?`Diese fand sie nicht gut, schlage nichts Ähnliches vor: ${nein.join('; ')}.`:'')})()}
-Suche im Web nach 6 echten, aktuell erhältlichen Produkten in deutschen oder EU-Onlineshops (gern auch Second Hand wie Vinted oder Vestiaire). Antworte nur mit JSON:
+${(()=>{const seen=[...new Set([...allShop(),...(S.wish||[]),...(S.taste||[]),...shopSeen()].map(x=>`${x.brand} ${x.name}`.trim()))].slice(-90);return seen.length?`Diese Produkte wurden ihr schon gezeigt, schlage keines davon und nichts sehr Ähnliches noch einmal vor, sondern ganz andere Teile, Kategorien und Marken: ${seen.join('; ')}.\n`:''})()}Suche im Web nach 6 echten, aktuell erhältlichen Produkten in deutschen oder EU-Onlineshops (gern auch Second Hand wie Vinted oder Vestiaire). Antworte nur mit JSON:
 {"items":[{"name":"Produktname","brand":"Marke","cat":"top|bottom|kleid|jacke|strumpf|schuhe|tasche|accessoire","price":"z. B. 49 €","shop":"Shopname","url":"https-Link zur Produktseite","img":"direkter https-Link zum Produktbild (jpg/png/webp) vom Shop, sonst leer","why":"ein kurzer Satz, warum es passt und womit aus dem Schrank"}]}`;
 }
 async function shopFind(q,key='q',focus=null,silent=false){
@@ -1265,11 +1270,15 @@ async function shopFind(q,key='q',focus=null,silent=false){
   S.shopSec[key]={title,item:focus?.id||'',items:[],busy:true};render();
   try{let v;for(let t=0;t<3;t++){try{v=await S.sample.json(shopPrompt(q,focus),{webSearch:true,modelTier:'default'});if((v?.items||[]).length)break}catch(e){if(t===2||['budget','bad_key'].includes(e?.code))throw e;await new Promise(r=>setTimeout(r,e?.code==='rate_limited'?6000:1500))}}
     S.shopSec[key].items=(v.items||[]).filter(x=>x&&x.name).slice(0,8).map(x=>({name:String(x.name).slice(0,80),brand:String(x.brand||'').slice(0,40),cat:CATN[x.cat]?x.cat:'',price:String(x.price||'').slice(0,20),shop:String(x.shop||'').slice(0,30),url:/^https:\/\//.test(x.url||'')?String(x.url):'',img:/^https:\/\//.test(x.img||'')?String(x.img):'',why:String(x.why||'').slice(0,160)}))
-      .filter(x=>tasteOf(x)!=='nein')}
+      .filter(x=>tasteOf(x)!=='nein');
+    const other=new Set(Object.entries(S.shopSec).filter(([k])=>k!==key).flatMap(([,v])=>v.items||[]).map(shopKey));S.shopSec[key].items=S.shopSec[key].items.filter(x=>{const k=shopKey(x);if(other.has(k))return false;other.add(k);return true});
+    try{LS.set('fundusShopSeen',JSON.stringify([...shopSeen(),...S.shopSec[key].items.map(x=>({brand:x.brand,name:x.name}))].slice(-120)))}catch(e){}}
   catch(e){console.log(e);if(!silent)toast('Die Suche hat nicht geklappt.')}
   S.shopSec[key].busy=false;if(key!=='q'){const keep=Object.entries(S.shopSec).filter(([k,v])=>k!=='q'&&v.items?.length);if(keep.length)LS.set('fundusShop2',JSON.stringify({d:dstr(),secs:Object.fromEntries(keep)}))}render();
 }
 const shopLink=x=>x.url||('https://www.google.com/search?tbm=shop&q='+encodeURIComponent(`${x.brand} ${x.name}`));
+const shopSeen=()=>{try{return JSON.parse(LS.get('fundusShopSeen')||'[]')}catch(e){return[]}};
+const shopKey=x=>`${x.brand} ${x.name}`.toLowerCase().replace(/\s+/g,' ').trim();
 const allShop=()=>Object.values(S.shopSec||{}).flatMap(s=>s.items||[]);
 const tasteOf=x=>(S.taste||[]).find(t=>t.name===x.name&&t.brand===x.brand)?.v;
 function shopCard(x,key,k,wish){
