@@ -1020,7 +1020,7 @@ Regeln:
 - Bevorzuge Teile, die lange nicht oder nie getragen wurden, und Teile mit zweiter Chance.
 - Beim Nachstylen einer Vorlage: Ersetze ein Teil der Vorlage nur durch ein Teil mit gleicher Silhouette, Länge und Art. Hotpants oder kurze Shorts nur durch kurze Shorts oder einen Minirock, nie durch eine lange Hose; Minirock nicht durch Midi- oder Maxirock; Crop-Top nicht durch langes Shirt; Stiefel nicht durch Sneaker, wenn sie den Look prägen. Gibt es nichts wirklich Passendes, lass die Kategorie im Outfit weg und nenne das Teil in missing.
 Antworte nur mit JSON: {"outfits":[{"title":"2 bis 3 Wörter, poetisch","ids":["id1","id2"],"why":"1 bis 2 Sätze in Du-Form, warum es funktioniert","rules":["aus: ${RULES.join(', ')}"],"missing":[{"item":"Teil, das den Look perfekt machen würde","cat":"top|bottom|kleid|jacke|strumpf|schuhe|tasche|accessoire","search":"Suchbegriff mit Damen"}]}]}
-missing: 0 bis 2 Einträge, nur wenn es den Look deutlich verbessert. Mit Vorlage: nenne in missing die Schlüsselteile der Vorlage, für die im Schrank nichts Passendes ist (bis zu 3), damit der Look der Vorlage entspricht.
+missing: 0 bis 3 Einträge, nur wenn es den Look deutlich verbessert. Denk dabei auch an Schmuck und Accessoires, die den Look fertig machen: z. B. goldene Creolen, Perlenkette, feine Silberkette, Ringe, Haarspange oder Haarband, Gürtel, Sonnenbrille, Tuch (Kategorie accessoire). Bei mindestens jedem zweiten Look gern ein solches Detail vorschlagen, wenn nichts Passendes im Schrank ist. Mit Vorlage: nenne in missing die Schlüsselteile der Vorlage, für die im Schrank nichts Passendes ist (bis zu 3), damit der Look der Vorlage entspricht.
 Kleiderschrank (id | kategorie | name | farben | muster | material | stil | saisons | formalität | statement | getragen | zuletzt | chance):
 ${lines}`;
 }
@@ -1254,7 +1254,7 @@ function shopPrompt(q,focus){
 Kleiderschrank: ${it||'noch leer'}.
 Inspiration (Pinterest): ${pins||'keine'}.
 Beim Nachstylen fehlte zuletzt: ${miss||'nichts notiert'}.
-Stil: ${(p.styles||[]).join(', ')||'offen'}. Mag: ${p.likes||'-'}. Vermeidet: ${p.avoid||'-'}.
+Stil: ${(p.styles||[]).join(', ')||'offen'}. Mag: ${p.likes||'-'}. Vermeidet: ${p.avoid||'-'}.${(p.brands||[]).length?` Ihre Lieblingsmarken: ${p.brands.join(', ')}. Schlage bevorzugt Teile dieser Marken vor (etwa die Hälfte), den Rest von Marken mit ähnlichem Stil und Preisniveau.`:''}
 ${(()=>{const t=(S.taste||[]).slice(-40);const ja=t.filter(x=>x.v==='ja').map(x=>`${x.brand} ${x.name}`),nein=t.filter(x=>x.v==='nein').map(x=>`${x.brand} ${x.name}`);return (ja.length?`Diese Vorschläge fand sie gut: ${ja.join('; ')}. `:'')+(nein.length?`Diese fand sie nicht gut, schlage nichts Ähnliches vor: ${nein.join('; ')}.`:'')})()}
 Suche im Web nach 6 echten, aktuell erhältlichen Produkten in deutschen oder EU-Onlineshops (gern auch Second Hand wie Vinted oder Vestiaire). Antworte nur mit JSON:
 {"items":[{"name":"Produktname","brand":"Marke","cat":"top|bottom|kleid|jacke|strumpf|schuhe|tasche|accessoire","price":"z. B. 49 €","shop":"Shopname","url":"https-Link zur Produktseite","img":"direkter https-Link zum Produktbild (jpg/png/webp) vom Shop, sonst leer","why":"ein kurzer Satz, warum es passt und womit aus dem Schrank"}]}`;
@@ -1263,11 +1263,11 @@ async function shopFind(q,key='q',focus=null,silent=false){
   if(!S.sample){if(!silent)toast('Trag zuerst im Profil deinen Gemini-Schlüssel ein.');return}
   S.shopSec=S.shopSec||{};const title=key==='q'?`Suche: ${q}`:focus?`Passt zu deinem Teil: ${focus.name}`:'Mehr für dich';
   S.shopSec[key]={title,item:focus?.id||'',items:[],busy:true};render();
-  try{const v=await S.sample.json(shopPrompt(q,focus),{webSearch:true,modelTier:'default'});
+  try{let v;for(let t=0;t<3;t++){try{v=await S.sample.json(shopPrompt(q,focus),{webSearch:true,modelTier:'default'});if((v?.items||[]).length)break}catch(e){if(t===2||['budget','bad_key'].includes(e?.code))throw e;await new Promise(r=>setTimeout(r,e?.code==='rate_limited'?6000:1500))}}
     S.shopSec[key].items=(v.items||[]).filter(x=>x&&x.name).slice(0,8).map(x=>({name:String(x.name).slice(0,80),brand:String(x.brand||'').slice(0,40),cat:CATN[x.cat]?x.cat:'',price:String(x.price||'').slice(0,20),shop:String(x.shop||'').slice(0,30),url:/^https:\/\//.test(x.url||'')?String(x.url):'',img:/^https:\/\//.test(x.img||'')?String(x.img):'',why:String(x.why||'').slice(0,160)}))
       .filter(x=>tasteOf(x)!=='nein')}
   catch(e){console.log(e);if(!silent)toast('Die Suche hat nicht geklappt.')}
-  S.shopSec[key].busy=false;if(key!=='q')LS.set('fundusShop2',JSON.stringify({d:dstr(),secs:Object.fromEntries(Object.entries(S.shopSec).filter(([k])=>k!=='q'))}));render();
+  S.shopSec[key].busy=false;if(key!=='q'){const keep=Object.entries(S.shopSec).filter(([k,v])=>k!=='q'&&v.items?.length);if(keep.length)LS.set('fundusShop2',JSON.stringify({d:dstr(),secs:Object.fromEntries(keep)}))}render();
 }
 const shopLink=x=>x.url||('https://www.google.com/search?tbm=shop&q='+encodeURIComponent(`${x.brand} ${x.name}`));
 const allShop=()=>Object.values(S.shopSec||{}).flatMap(s=>s.items||[]);
@@ -1282,9 +1282,9 @@ ${wish?'':`<button class="pno" data-a="taste" data-v="nein" data-key="${esc(key)
 function vShop(){
   const w=S.wish||[];const tab=S.shopTab||'finden';S.shopSec=S.shopSec||{};
   if(!S.shopInit){S.shopInit=true;try{const c=JSON.parse(LS.get('fundusShop2')||'null');if(c&&c.d===dstr())Object.assign(S.shopSec,c.secs)}catch(e){}
-    if(S.sample&&active().length&&!S.shopSec.mix){setTimeout(()=>{shopFind('','mix',null,true);const pool=active().filter(i=>['bottom','top','jacke','kleid','schuhe'].includes(i.cat));const pick=pool.sort(()=>Math.random()-.5).slice(0,2);pick.forEach((it,n)=>setTimeout(()=>shopFind('','f'+n,it,true),400*(n+1)))},60)}}
+    if(S.sample&&!S.shopSec.mix?.items?.length){setTimeout(async()=>{if(S.shopQP)await S.shopQP;await shopFind('','mix',null,true);const pool=active().filter(i=>['bottom','top','jacke','kleid','schuhe'].includes(i.cat));const pick=pool.sort(()=>Math.random()-.5).slice(0,2);for(let n=0;n<pick.length;n++)await shopFind('','f'+n,pick[n],true)},60)}}
   const row=(key,sec)=>{const it=S.byId.get(sec.item);return `<div class="sec"><div class="srh">${it?`<span class="sri"><img src="_blob/${esc(it.img)}" alt=""></span>`:''}<h2>${it?`Passt zu: ${esc(it.name)}`:esc(sec.title)}</h2></div>
-<div class="hs prow">${sec.busy&&!sec.items.length?'<div class="pc2 skel"></div><div class="pc2 skel"></div>':sec.items.map((x,k)=>shopCard(x,key,k,false)).join('')}</div></div>`};
+<div class="hs prow">${!sec.busy&&!sec.items.length?'<p class="mute" style="font-size:14px">Gerade keine Treffer. Tipp unten auf „Neue Vorschläge“.</p>':sec.busy&&!sec.items.length?'<div class="pc2 skel"></div><div class="pc2 skel"></div>':sec.items.map((x,k)=>shopCard(x,key,k,false)).join('')}</div></div>`};
   return `<form class="sec" id="shopf" style="display:flex;gap:8px;margin-top:12px"><input id="shopq" class="inp" placeholder="Produkte, Marken, Looks" value="${esc(S.shopQ||'')}" style="flex:1"><button class="pfav big${tab==='wunsch'?' on':''}" type="button" data-a="shoptab" data-v="${tab==='wunsch'?'finden':'wunsch'}" aria-label="Wunschliste">${IC.heart}${w.length?`<i>${w.length}</i>`:''}</button></form>
 ${tab==='wunsch'?`<div class="sec"><h2>Wunschliste</h2>${w.length?`<div class="pgrid">${w.map((x,k)=>shopCard(x,'wish',k,true)).join('')}</div>`:`<p class="mute">Tippe bei einem Vorschlag auf das Herz.</p>`}</div>`:
 `${S.shopSec.q?row('q',S.shopSec.q):''}${['mix','f0','f1'].filter(k=>S.shopSec[k]).map(k=>row(k,S.shopSec[k])).join('')}
@@ -1316,10 +1316,18 @@ ${has?`<p class="note">Schlüssel ist auf diesem Gerät gespeichert. ${c.n?`Bish
 <h3 style="font-size:17px;margin:16px 0 6px">Sicherung</h3><p class="note">Dein Schrank liegt nur auf diesem iPhone. Sichere ihn ab und zu, zum Beispiel in iCloud Drive.${LS.get('fundusLastBackup')?` Letzte Sicherung: ${LS.get('fundusLastBackup').split('-').reverse().join('.')}`:''}</p>
 <div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn ghost sm" data-a="backup">Sicherung speichern</button><label class="btn ghost sm">Sicherung einspielen<input type="file" accept="application/json,.json" data-file="backup" hidden></label></div></div>`;
 }
+const BRANDS=['COS','Arket','& Other Stories','Mango','Zara','H&M','Weekday','Monki','Massimo Dutti','Uniqlo','Levi’s','Acne Studios','Ganni','Samsøe Samsøe','Sézane','Rouje','Reformation','Toteme','Filippa K','Marc O’Polo','Armedangels','Thinking Mu','Lala Berlin','Envii','Pull&Bear','Urban Outfitters','Adidas','New Balance','Birkenstock','Vagabond','Dr. Martens','Veja'];
+function brandHtml(){const mine=P().brands||[];const rest=BRANDS.filter(b=>!mine.includes(b));
+  return `<div class="sec card" style="display:grid;gap:10px"><h2 style="font-size:22px;margin:0">Meine Marken</h2>
+<div class="chips" style="flex-wrap:wrap;display:flex;gap:6px">${mine.map(b=>`<button class="chip on" data-a="brand" data-v="${esc(b)}" aria-pressed="true">${esc(b)} ×</button>`).join('')||'<span class="mute" style="font-size:14px">Noch keine ausgewählt.</span>'}</div>
+<form id="brandf" style="display:flex;gap:8px"><input id="brandin" class="inp" placeholder="Marke hinzufügen" style="flex:1" maxlength="40"><button class="btn ghost sm" type="submit">Hinzufügen</button></form>
+<div style="display:flex;flex-wrap:wrap;gap:6px">${rest.map(b=>`<button class="chip" data-a="brand" data-v="${esc(b)}" aria-pressed="false">${esc(b)}</button>`).join('')}</div></div>`}
+function toggleBrand(b){b=String(b||'').trim().slice(0,40);if(!b)return;const p=P();const m=new Set(p.brands||[]);m.has(b)?m.delete(b):m.add(b);p.brands=[...m].slice(0,40);saveProf(p);S.shopSec={};S.shopInit=false;LS.set('fundusShop2',null);render()}
 function vProfil(){
   const p=P();const lv=level(p.xp);const have=new Set(p.badges||[]);
   return `
 ${accHtml()}
+${brandHtml()}
 ${setHtml()}
 ${active().length?`<div class="sec card" style="display:grid;gap:10px"><h2 style="font-size:22px;margin:0">Ausmisten</h2><p style="margin:0" class="mute">${declCands().length} Teile warten schon lange auf ihren Einsatz.</p><button class="btn ghost sm" data-a="declstart">Runde starten</button></div>`:''}
 <div class="sec lv card" style="margin-top:12px"><span class="mute" style="font-size:14px">Level ${lv.i+1}</span><h2>${lv.name}</h2><div class="bar"><i style="width:${Math.round(lv.pct*100)}%"></i></div><p class="note">${p.xp||0} XP · ${lv.next?`noch ${lv.next-(p.xp||0)} bis ${LV[lv.i+1][1]}`:'Maximum'} · beste Serie ${p.best||0} Tage</p></div>
@@ -1419,12 +1427,13 @@ function render(){
   if(S.view==='style')dmInit();
   const car=$('#car');if(car){car.scrollLeft=S.slide*car.clientWidth;car.addEventListener('scroll',()=>{S.slide=Math.round(car.scrollLeft/car.clientWidth)},{passive:true})}
 }
-function go(v){if(!VIEWS[v]||v==='heute')v='inspo';if(v!=='schrank')S.sel=null;S.view=v;if(location.hash!=='#'+v)history.replaceState(null,'','#'+v);render();window.scrollTo(0,0)}
+function go(v){if(!VIEWS[v]||v==='heute')v='inspo';if(v==='shop'&&!S.shopFromMiss&&S.shopSec?.q){delete S.shopSec.q;S.shopQ=''}if(v!=='schrank')S.sel=null;S.view=v;if(location.hash!=='#'+v)history.replaceState(null,'','#'+v);render();window.scrollTo(0,0)}
 addEventListener('hashchange',()=>{const v=location.hash.slice(1);if(VIEWS[v]&&v!==S.view)go(v)});
 
 /* ---------- actions ---------- */
 const A={
-  shopfor:t=>{const q=String(t.dataset.v||'').replace(/\bdamen\b/i,'').trim().slice(0,80);S.shopQ=q;S.shopTab='finden';go('shop');shopFind(q,'q');setTimeout(()=>window.scrollTo(0,0),50)},
+  brand:t=>toggleBrand(t.dataset.v),
+  shopfor:t=>{const q=String(t.dataset.v||'').replace(/\bdamen\b/i,'').trim().slice(0,80);S.shopQ=q;S.shopTab='finden';S.shopFromMiss=true;S.shopQP=shopFind(q,'q');go('shop');S.shopFromMiss=false;setTimeout(()=>window.scrollTo(0,0),50)},
   taste:t=>{const sec=S.shopSec?.[t.dataset.key];const x=sec?.items?.[+t.dataset.k];if(!x)return;const old=(S.taste||[]).find(y=>y.name===x.name&&y.brand===x.brand);const id=old?.id||('t'+uid());col('taste').doc(id).set({id,name:x.name,brand:x.brand,cat:x.cat,v:'nein',at:dstr()});sec.items=sec.items.filter(y=>y!==x);LS.set('fundusShop2',JSON.stringify({d:dstr(),secs:Object.fromEntries(Object.entries(S.shopSec).filter(([k])=>k!=='q'))}));toast('Verstanden, sowas zeige ich dir seltener');render()},
   csync:()=>{FUNDUS.cloud.syncNow();toast('Wird synchronisiert')},
   cout:async()=>{const wipe=confirm('Abmelden. Sollen deine Teile auch von diesem Gerät entfernt werden? (Sie bleiben in der Cloud.)');await FUNDUS.cloud.signOut(wipe);render()},
@@ -1648,6 +1657,7 @@ document.addEventListener('input',e=>{if(e.target.id==='adjT'||e.target.id==='ad
 document.addEventListener('beforeinput',e=>{if(e.target.closest?.('[data-paste]')&&e.inputType!=='insertFromPaste')e.preventDefault()});
 document.addEventListener('submit',async e=>{
   if(e.target.id==='accf'){e.preventDefault();const em=$('#acce').value.trim(),pw=$('#accp').value;FUNDUS.cloud.signIn(em,pw).then(()=>{toast('Angemeldet');render()}).catch(err=>toast(err.message));return}
+  if(e.target.id==='brandf'){e.preventDefault();const v=$('#brandin').value;if(v.trim())toggleBrand(v);return}
   if(e.target.id==='shopf'){e.preventDefault();const v=$('#shopq').value.trim().slice(0,80);document.activeElement?.blur();S.shopQ=v;S.shopTab='finden';if(v)shopFind(v,'q');return}
   if(e.target.id==='vf'){e.preventDefault();const v=$('#vibe').value.trim().slice(0,80);document.activeElement?.blur();S.vibe=v;go('inspo');if(v)generate();else toast('Beschreib kurz, worauf du Lust hast.');return}
   if(e.target.id!=='pf')return;e.preventDefault();if(needDb())return;
