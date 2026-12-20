@@ -223,7 +223,7 @@ main{padding:0 16px 132px}
 .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .it{display:block;text-align:left;width:100%}
 .tile{background:var(--tile);border-radius:14px;aspect-ratio:3/4;display:grid;place-items:center;overflow:hidden}
-.tile img{width:84%;height:84%;object-fit:contain;mix-blend-mode:multiply}
+.tile img{width:84%;height:84%;object-fit:contain}
 .it b{display:block;font:500 15px/1.25 var(--sans);margin-top:8px}
 .it small{font-size:13px;color:var(--mute)}
 .rail{position:relative;margin:0 -16px;padding:18px 16px 8px}
@@ -705,7 +705,7 @@ const TIER_KEY='fundusTier';
 function pickTier(info){const t=LS.get(TIER_KEY)||'auto';if(t==='lite'||t==='pro')return t;const txt=`${info?.pattern||''} ${info?.material||''} ${info?.name||''}`;return /floral|print|andere|spitze|spitzen|mesh|tüll|tuell|häkel|haekel|lace|paillett|stick|transparent|netz/i.test(txt)?'pro':'lite'}
 function productPrompt(cat,info,hint){
   const view={schuhe:'Show the pair of shoes side by side in a clean three-quarter front view.',strumpf:'Show the item laid flat, front view; if it is a pair (socks), show both side by side.',tasche:'Show the bag standing upright, front view, handle or strap arranged neatly above it.',accessoire:'Show the item centered, front view.'}[cat]||'Show the garment laid perfectly flat in a front view (flat-lay, ghost mannequin style), perfectly symmetrical and straight, collar or waistband at the top, sleeves or legs arranged neatly and naturally.';
-  return `Turn this photo into a professional online-shop product photo of exactly this item${info?.name?` (${info.name})`:''}. ${view} Wrinkle-free and crisp, upright, centered with a generous even margin, the whole item fully visible. Soft, even, neutral daylight studio lighting with true-to-life colors; remove any yellow, orange or blue color cast from the original photo. Background: one perfectly uniform flat light grey, exactly #E9E9E9, no gradient, no texture, no floor, no wood, no shadow, no props, no hanger, no hands, no person, no text, no watermark. Preserve the item exactly: same shape, cut, length, proportions, neckline, sleeve length, colors, fabric texture, sheerness, print and pattern with the same motifs, scale and placement, stitching, seams, buttons, zippers, ties, labels and logos. Do not add, remove or invent anything.${hint?` Correction from the owner, follow it carefully: ${hint}`:''}`;
+  return `Turn this photo into a professional online-shop product photo of exactly this item${info?.name?` (${info.name})`:''}. ${view} Wrinkle-free and crisp, upright, centered with a generous even margin, the whole item fully visible. Soft, even, neutral daylight studio lighting with true-to-life colors; remove any yellow, orange or blue color cast from the original photo. Background: one perfectly uniform flat very light warm grey, exactly #F1F1F0, no gradient, no texture, no floor, no wood, no shadow, no props, no hanger, no hands, no person, no text, no watermark. Preserve the item exactly: same shape, cut, length, proportions, neckline, sleeve length, colors, fabric texture, sheerness, print and pattern with the same motifs, scale and placement, stitching, seams, buttons, zippers, ties, labels and logos. Do not add, remove or invent anything.${hint?` Correction from the owner, follow it carefully: ${hint}`:''}`;
 }
 // Hintergrund (einfarbiges Studiograu) transparent machen
 function keyBg(src){
@@ -718,8 +718,21 @@ function keyBg(src){
   const seed=p=>{if(!isBg[p]&&dist[p]<T){isBg[p]=1;q[qt++]=p}};
   for(let x=0;x<w;x++){seed(x);seed((h-1)*w+x)}for(let y=0;y<h;y++){seed(y*w);seed(y*w+w-1)}
   while(qh<qt){const p=q[qh++],x=p%w;if(x>0)seed(p-1);if(x<w-1)seed(p+1);if(p>=w)seed(p-w);if(p<N-w)seed(p+w)}
-  let bgN=0;for(let p=0;p<N;p++)bgN+=isBg[p];if(bgN<N*.08)return null;
+  let bgN=0;for(let p=0;p<N;p++)bgN+=isBg[p];if(bgN<N*.08||bgN>N*.9)return null;
   for(let p=0;p<N;p++){let a=255;if(isBg[p])a=0;else{const x=p%w;let near=false;for(const o of [-1,1,-w,w,-2,2,-2*w,2*w]){const r=p+o;if(r<0||r>=N)continue;if((o===-1||o===-2)&&x<-o)continue;if((o===1||o===2)&&x+o>=w)continue;if(isBg[r]){near=true;break}}if(near)a=Math.round(Math.max(0,Math.min(1,(dist[p]-10)/34))*255)}px[p*4+3]=a}
+  g.putImageData(d,0,0);return c;
+}
+// Hintergrund exakt auf die Kachelfarbe #F1F1F0 setzen (ohne auszuschneiden)
+function flatBg(src){
+  const c=toCanvas(src,1400),w=c.width,h=c.height,N=w*h,g=c.getContext('2d',{willReadFrequently:true}),d=g.getImageData(0,0,w,h),px=d.data;
+  const rs=[],gs=[],bs=[];for(let x=0;x<w;x+=4){for(const y of [0,h-1]){const i=(y*w+x)*4;rs.push(px[i]);gs.push(px[i+1]);bs.push(px[i+2])}}
+  const med=a=>a.sort((x,y)=>x-y)[a.length>>1];const bg=[med(rs),med(gs),med(bs)],T=[241,241,240],off=T.map((t,k)=>t-bg[k]);
+  for(let i=0;i<px.length;i+=4)for(let ch=0;ch<3;ch++)px[i+ch]=Math.max(0,Math.min(255,px[i+ch]+off[ch]));
+  const dist=p=>Math.hypot(px[p*4]-T[0],px[p*4+1]-T[1],px[p*4+2]-T[2]);const seen=new Uint8Array(N),q=new Int32Array(N);let qh=0,qt=0;
+  const seed=p=>{if(!seen[p]&&dist(p)<7){seen[p]=1;q[qt++]=p}};
+  for(let x=0;x<w;x++){seed(x);seed((h-1)*w+x)}for(let y=0;y<h;y++){seed(y*w);seed(y*w+w-1)}
+  while(qh<qt){const p=q[qh++],x=p%w;if(x>0)seed(p-1);if(x<w-1)seed(p+1);if(p>=w)seed(p-w);if(p<N-w)seed(p+w)}
+  for(let p=0;p<N;p++)if(seen[p]){px[p*4]=T[0];px[p*4+1]=T[1];px[p*4+2]=T[2]}
   g.putImageData(d,0,0);return c;
 }
 async function makeProduct(bmp,info,cat,onp,hint='',tier=''){
@@ -730,9 +743,13 @@ async function makeProduct(bmp,info,cat,onp,hint='',tier=''){
       const src=await blobOf(toCanvas(bmp,1536),.9);
       const g=await FUNDUS.genImage(src,productPrompt(cat,info,hint),tier);
       onp?.('Wird freigestellt …');
-      const im=await createImageBitmap(g.blob);let c=keyBg(im);
-      if(c){c=keepMain(c,cat);c=trim(c);if(c)return{blob:await alphaBlob(c),w:c.width,h:c.height,cut:true,gen:g.model}}
-      const t=toCanvas(im,1400);return{blob:await blobOf(t,.9),w:t.width,h:t.height,cut:false,gen:g.model};
+      const im=await createImageBitmap(g.blob);
+      const hx=(info?.colors?.[0]?.hex||'').replace('#','');const lum=hx.length===6?(.299*parseInt(hx.slice(0,2),16)+.587*parseInt(hx.slice(2,4),16)+.114*parseInt(hx.slice(4,6),16)):0;
+      const soft=lum>185||/spitze|spitzen|lace|mesh|tüll|tuell|transparent|netz|chiffon|organza|weiß|weiss|creme|ecru|offwhite|elfenbein/i.test(`${info?.name||''} ${info?.material||''} ${info?.pattern||''}`);
+      let c=soft?null:keyBg(im);
+      if(c){const t=trim(keepMain(c,cat));const sc=document.createElement('canvas');sc.width=sc.height=64;const sg=sc.getContext('2d');if(t)sg.drawImage(t,0,0,64,64);const ad=sg.getImageData(0,0,64,64).data;let on=0;for(let i=3;i<ad.length;i+=4)if(ad[i]>128)on++;c=t&&on>64*64*.18&&t.width*t.height>im.width*im.height*.12?t:null;if(c)return{blob:await alphaBlob(c),w:c.width,h:c.height,cut:true,gen:g.model}}
+      {const t=flatBg(im);return{blob:await blobOf(t,.92),w:t.width,h:t.height,cut:true,gen:g.model}}
+
     }catch(e){console.log('gemini',e);
       LS.set('fundusLastErr',new Date().toLocaleString('de-DE')+' · '+String(e?.code||'')+' · '+String(e?.message||e).slice(0,300));
       if(e?.code==='budget')toast('Dein Gemini-Guthaben ist aufgebraucht. Ich stelle stattdessen nur frei.');
