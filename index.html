@@ -1118,16 +1118,17 @@ const DMN={jacke:'Jacke',top:'Oberteil',kleid:'Kleid',bottom:'Unterteil',strumpf
 const DM_H={jacke:150,top:150,kleid:270,bottom:210,strumpf:140,schuhe:90,tasche:100,accessoire:80};
 const _pxcm=()=>Math.max(2.4,Math.min(3.6,(innerHeight-250)/190));
 const HCM_DEF={jacke:72,top:60,kleid:100,bottom:100,strumpf:85,schuhe:14,tasche:28,accessoire:18};let PXCM=2.4;
-const hcmOf=i=>(parseFloat(i.hcm)>3?parseFloat(i.hcm):HCM_DEF[i.cat]||50);
+const hcmOf=i=>{const h=parseFloat(i.hcm)>3?parseFloat(i.hcm):HCM_DEF[i.cat]||50;if(i.hcmManual)return h;const w=parseFloat(i.wcm),ar=parseFloat(i.ar);if(w>3&&ar>.1){const hw=w/ar;return Math.max(h*.6,Math.min(h*1.6,(h+hw)/2))}return h};
 const rowH=c=>Math.min(420,Math.max(['schuhe','tasche','accessoire'].includes(c)?70:40,Math.round(Math.max(...dmItems(c).map(hcmOf),10)*PXCM))+6);
 let sizeQ=false;
 async function ensureSizes(){
   if(sizeQ)return;sizeQ=true;
   for(const i of active().filter(i=>i.gen&&!i.clear).slice(0,60)){try{const bl=await FUNDUS.getBlob(i.img);if(!bl)continue;const bm=await createImageBitmap(bl);if(!hasAlpha(bm)){const t=flatBg(bm);const up=await S.assets.upload(await alphaBlob(t));const old=i.img;await col('items').doc(i.id).update({img:up.id,trimmed:true,clear:true});S.assets.delete(old).catch(()=>{})}else await col('items').doc(i.id).update({trimmed:true,clear:true})}catch(e){console.log('trim',e)}}
-  if(!S.sample){sizeQ=false;return}const todo=active().filter(i=>!(parseFloat(i.hcm)>3)&&!i.hcmTried);if(!todo.length){sizeQ=false;return}
+  if(!S.sample){sizeQ=false;return}const todo=active().filter(i=>!i.sz2);if(!todo.length){sizeQ=false;return}
   for(const i of todo.slice(0,40)){try{const b=await FUNDUS.getBlob(i.orig||i.img);if(!b)continue;
-    const v=await S.sample.json(`Das Bild zeigt ein Kleidungsstück (${CATN[i.cat]||i.cat}: ${i.name}). Schätze die echte Länge in Zentimetern, so wie es flach liegt: Oberteile Schulter bis Saum, Hosen und Röcke Bund bis Saum, Kleider gesamt, Schuhe Höhe von Sohle bis Schaftende, Taschen ohne Henkel. Antworte nur mit JSON: {"hcm":60}`,{images:[b],modelTier:'quick'});
-    const h=parseFloat(v?.hcm);await col('items').doc(i.id).update(h>3&&h<250?{hcm:Math.round(h)}:{hcmTried:true})}catch(e){console.log('size',e);if(['rate_limited','budget','bad_key'].includes(e?.code))break;try{await col('items').doc(i.id).update({hcmTried:true})}catch(_){}}}
+    let ar=0;try{const ib=await FUNDUS.getBlob(i.img);if(ib){const bm=await createImageBitmap(ib);ar=bm.width/bm.height}}catch(_){}
+    const v=await S.sample.json(`Das Bild zeigt ein Kleidungsstück (${CATN[i.cat]||i.cat}: ${i.name}). Schätze seine echten Maße in Zentimetern, so wie es flach liegt, wie eine Verkäuferin, die Maße für einen Onlineshop angibt. hcm = Länge (Oberteile Schulter bis Saum, Hosen und Röcke Bund bis Saum, Kleider gesamt, Schuhe Höhe von Sohle bis Schaftende, Taschen ohne Henkel). wcm = gesamte Breite des Teils so wie es im Bild liegt, inklusive abstehender Ärmel. Typische Werte: Crop-Top 40, T-Shirt 65, Pullunder 60, Pullover 65, Jeans 105, Minirock 40. Antworte nur mit JSON: {"hcm":60,"wcm":50}`,{images:[b],modelTier:'default'});
+    const h=parseFloat(v?.hcm),w=parseFloat(v?.wcm);const patch={sz2:true};if(ar>.1)patch.ar=+ar.toFixed(3);if(!i.hcmManual&&h>3&&h<250)patch.hcm=Math.round(h);if(w>3&&w<300)patch.wcm=Math.round(w);await col('items').doc(i.id).update(patch)}catch(e){console.log('size',e);if(['rate_limited','budget','bad_key'].includes(e?.code))break;try{await col('items').doc(i.id).update({sz2:true})}catch(_){}}}
   sizeQ=false;
 }
 const DM_ORDER=['jacke','top','kleid','bottom','strumpf','schuhe','tasche','accessoire'];
@@ -1210,7 +1211,7 @@ ${collage(o.ids,i,o.missing)}
 ${o.why?`<p class="why">${esc(o.why)}</p>`:''}
 ${o.rules.length?`<div class="rules">${o.rules.map(x=>`<span>${esc(x)}</span>`).join('')}</div>`:''}
 <div class="acts"><button class="btn" data-a="wear" data-o="${i}" ${o.worn?'disabled':''}>${o.worn?'Getragen ✓':'Heute getragen · +20 XP'}</button><button class="heart${o.savedId?' on':''}" data-a="saveo" data-o="${i}" aria-label="Look merken">${IC.heart}</button></div>
-${o.missing.length?`<div class="gap"><h4>Das fehlt dir noch</h4>${o.missing.map(m=>`<div class="miss"><span class="gi">${ghostSvg(m.cat)}</span><div><b style="font-weight:500">${esc(m.item)}</b><div class="acts2"><button data-a="have">Hab ich schon</button><a href="https://www.vinted.de/catalog?search_text=${encodeURIComponent(m.search)}" target="_blank" rel="noopener">Second Hand</a></div></div></div>`).join('')}
+${o.missing.length?`<div class="gap"><h4>Das fehlt dir noch</h4>${o.missing.map(m=>`<div class="miss"><span class="gi">${ghostSvg(m.cat)}</span><div><b style="font-weight:500">${esc(m.item)}</b><div class="acts2"><button data-a="have">Hab ich schon</button><button data-a="shopfor" data-v="${esc(m.search||m.item)}">Vorschläge ansehen</button></div></div></div>`).join('')}
 </div>`:''}
 </div>`;
 }
@@ -1423,6 +1424,7 @@ addEventListener('hashchange',()=>{const v=location.hash.slice(1);if(VIEWS[v]&&v
 
 /* ---------- actions ---------- */
 const A={
+  shopfor:t=>{const q=String(t.dataset.v||'').replace(/\bdamen\b/i,'').trim().slice(0,80);S.shopQ=q;S.shopTab='finden';go('shop');shopFind(q,'q');setTimeout(()=>window.scrollTo(0,0),50)},
   taste:t=>{const sec=S.shopSec?.[t.dataset.key];const x=sec?.items?.[+t.dataset.k];if(!x)return;const old=(S.taste||[]).find(y=>y.name===x.name&&y.brand===x.brand);const id=old?.id||('t'+uid());col('taste').doc(id).set({id,name:x.name,brand:x.brand,cat:x.cat,v:'nein',at:dstr()});sec.items=sec.items.filter(y=>y!==x);LS.set('fundusShop2',JSON.stringify({d:dstr(),secs:Object.fromEntries(Object.entries(S.shopSec).filter(([k])=>k!=='q'))}));toast('Verstanden, sowas zeige ich dir seltener');render()},
   csync:()=>{FUNDUS.cloud.syncNow();toast('Wird synchronisiert')},
   cout:async()=>{const wipe=confirm('Abmelden. Sollen deine Teile auch von diesem Gerät entfernt werden? (Sie bleiben in der Cloud.)');await FUNDUS.cloud.signOut(wipe);render()},
@@ -1489,7 +1491,7 @@ const A={
   saveitem:async t=>{
     if(needDb())return;const id=t.dataset.id;
     const g=s=>[...document.querySelectorAll(s)].filter(e=>e.checked).map(e=>e.value);
-    await col('items').doc(id).update({brand:$('#in-brand').value.trim().slice(0,40),model:$('#in-model').value.trim().slice(0,60),name:$('#in-name').value.trim().slice(0,60)||'Teil',cat:$('#in-cat').value,...((v=>v>3&&v<250?{hcm:Math.round(v)}:{})(parseFloat($('#in-hcm')?.value))),seasons:g('[id^="is-"]'),occ:g('[id^="io-"]')});
+    await col('items').doc(id).update({brand:$('#in-brand').value.trim().slice(0,40),model:$('#in-model').value.trim().slice(0,60),name:$('#in-name').value.trim().slice(0,60)||'Teil',cat:$('#in-cat').value,...((v=>v>3&&v<250&&Math.round(v)!==Math.round(parseFloat(i.hcm)||0)?{hcm:Math.round(v),hcmManual:true}:{})(parseFloat($('#in-hcm')?.value))),seasons:g('[id^="is-"]'),occ:g('[id^="io-"]')});
     closeSheet();toast('Gespeichert');
   },
   wearone:async t=>{closeSheet();await wear([t.dataset.id])},
