@@ -1,0 +1,139 @@
+// Fundus – eigenständige Version: ersetzt die Claude-Anschlüsse (db, assets, sample, user)
+// durch Speicherung auf diesem Gerät (IndexedDB) und die Gemini-API mit deinem eigenen Schlüssel.
+(() => {
+  const DB_NAME = 'fundus', DB_VER = 1;
+  const openDb = () => new Promise((res, rej) => {
+    const r = indexedDB.open(DB_NAME, DB_VER);
+    r.onupgradeneeded = () => { const d = r.result; if (!d.objectStoreNames.contains('docs')) d.createObjectStore('docs'); if (!d.objectStoreNames.contains('blobs')) d.createObjectStore('blobs') };
+    r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+  });
+  const dbP = openDb();
+  const tx = async (store, mode, fn) => { const d = await dbP; return new Promise((res, rej) => { const t = d.transaction(store, mode); const s = t.objectStore(store); const out = fn(s); t.oncomplete = () => res(out && 'result' in out ? out.result : out); t.onerror = () => rej(t.error); t.onabort = () => rej(t.error) }) };
+  const reqAll = async store => { const d = await dbP; return new Promise((res, rej) => { const t = d.transaction(store, 'readonly'); const s = t.objectStore(store); const keys = s.getAllKeys(), vals = s.getAll(); t.oncomplete = () => res(keys.result.map((k, i) => [k, vals.result[i]])); t.onerror = () => rej(t.error) }) };
+  try { navigator.storage?.persist?.() } catch (e) {}
+
+  /* ---------- Speicher: verhält sich wie die Claude-Datenbank ---------- */
+  const docs = new Map(); const listeners = new Set();
+  const ready = reqAll('docs').then(rows => { for (const [k, v] of rows) docs.set(k, v) });
+  const clone = v => v == null ? v : structuredClone(v);
+  const parentOf = p => p.slice(0, p.lastIndexOf('/'));
+  const notify = path => { for (const l of listeners) if (l.match(path)) l.fire() };
+  const persist = (path, v) => tx('docs', 'readwrite', s => v === undefined ? s.delete(path) : s.put(v, path));
+  const snapDoc = path => ({ exists: docs.has(path), id: path.split('/').pop(), data: () => clone(docs.get(path)), metadata: { fromCache: false } });
+  const docRef = path => ({
+    id: path.split('/').pop(), path,
+    async get() { await ready; return snapDoc(path) },
+    async set(v) { await ready; docs.set(path, clone(v)); notify(path); await persist(path, clone(v)) },
+    async update(patch) { await ready; if (!docs.has(path)) throw Object.assign(new Error('not found'), { code: 'not_found' }); const v = { ...docs.get(path), ...clone(patch) }; docs.set(path, v); notify(path); await persist(path, v) },
+    async delete() { await ready; docs.delete(path); notify(path); await persist(path, undefined) },
+    collection: name => colRef(path + '/' + name),
+    onSnapshot(cb, err) { const l = { match: p => p === path, fire: () => { try { cb(snapDoc(path)) } catch (e) { console.log(e) } } }; listeners.add(l); ready.then(l.fire, err); return () => listeners.delete(l) }
+  });
+  const snapCol = path => { const docsOut = []; for (const [k, v] of docs) if (parentOf(k) === path) docsOut.push({ id: k.split('/').pop(), exists: true, data: () => clone(v) }); return { docs: docsOut, size: docsOut.length, empty: !docsOut.length, metadata: { fromCache: false } } };
+  const colRef = path => ({
+    path, doc: id => docRef(path + '/' + (id || ('d' + Math.random().toString(36).slice(2, 12)))),
+    async get() { await ready; return snapCol(path) },
+    onSnapshot(cb, err) { let t = 0; const l = { match: p => parentOf(p) === path, fire: () => { clearTimeout(t); t = setTimeout(() => { try { cb(snapCol(path)) } catch (e) { console.log(e) } }, 0) } }; listeners.add(l); ready.then(l.fire, err); return () => listeners.delete(l) }
+  });
+  const dbApi = { doc: docRef, collection: colRef };
+
+  /* ---------- Bilder: liegen in der Datenbank, die Seite lädt sie über _blob/<id> (Service Worker) ---------- */
+  const hex = n => [...crypto.getRandomValues(new Uint8Array(n))].map(b => b.toString(16).padStart(2, '0')).join('');
+  const assetsApi = {
+    async upload(blob) { const id = hex(16); await tx('blobs', 'readwrite', s => s.put(blob, id)); return { id, url: '_blob/' + id, sizeBytes: blob.size, contentType: blob.type } },
+    async delete(id) { await tx('blobs', 'readwrite', s => s.delete(id)) },
+    async list() { const rows = await reqAll('blobs'); return { assets: rows.map(([id, b]) => ({ id, url: '_blob/' + id, sizeBytes: b?.size || 0, contentType: b?.type || '' })), usage: {} } },
+    async get(id) { const d = await dbP; return new Promise(res => { const r = d.transaction('blobs').objectStore('blobs').get(id); r.onsuccess = () => res(r.result || null); r.onerror = () => res(null) }) }
+  };
+
+  /* ---------- Gemini ---------- */
+  const KEY = () => { try { return localStorage.getItem('fundusGeminiKey') || '' } catch (e) { return '' } };
+  const API = 'https://generativelanguage.googleapis.com/v1beta';
+  const TEXT_MODELS = { quick: ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-2.5-flash-lite'], default: ['gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-3-flash-preview', 'gemini-2.5-flash'] };
+  const IMAGE_MODELS = { lite: ['gemini-3.1-flash-lite-image', 'gemini-3.1-flash-image'], standard: ['gemini-3.1-flash-image', 'gemini-2.5-flash-image'], pro: ['gemini-3-pro-image', 'gemini-3.1-flash-image'] };
+  const PRICE = { 'gemini-3.1-flash-lite-image': 0.0336, 'gemini-3.1-flash-image': 0.067, 'gemini-3-pro-image': 0.134, 'gemini-2.5-flash-image': 0.039 };
+  const working = {}; // Modell, das zuletzt funktioniert hat, je Gruppe
+  const b64 = blob => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1]); r.onerror = rej; r.readAsDataURL(blob) });
+  const fromB64 = (data, type) => { const s = atob(data); const b = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) b[i] = s.charCodeAt(i); return new Blob([b], { type: type || 'image/png' }) };
+  const err = (code, message, extra) => Object.assign(new Error(message), { code, message, ...extra });
+  async function call(url, body, signal) {
+    const key = KEY(); if (!key) throw err('not_granted', 'Kein Gemini-Schlüssel hinterlegt');
+    let r; try { r = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': key }, body: JSON.stringify(body), signal }) } catch (e) { if (e?.name === 'AbortError') throw e; throw err('network', 'Keine Verbindung zu Gemini') }
+    let j = null; try { j = await r.json() } catch (e) {}
+    if (!r.ok) { const m = j?.error?.message || ('HTTP ' + r.status); if (r.status === 429) throw err(/spend|billing|quota|credit/i.test(m) ? 'budget' : 'rate_limited', m); if (r.status === 401 || r.status === 403) throw err('bad_key', m); if (r.status === 404 || (r.status === 400 && /model|not found|not supported|unknown/i.test(m))) throw err('no_model', m); throw err('api', m) }
+    return j;
+  }
+  async function withModels(group, list, fn) {
+    const order = working[group] ? [working[group], ...list.filter(m => m !== working[group])] : list; let last;
+    for (const m of order) { try { const v = await fn(m); working[group] = m; return v } catch (e) { last = e; if (e?.code !== 'no_model') throw e } }
+    throw last || err('no_model', 'Kein passendes Modell gefunden');
+  }
+  const textOf = j => (j?.candidates?.[0]?.content?.parts || []).map(p => p.text || '').join('');
+  async function genText(prompt, opts = {}) {
+    const parts = [{ text: prompt }];
+    for (const im of opts.images || []) parts.push({ inline_data: { mime_type: im.type || 'image/jpeg', data: await b64(im) } });
+    const body = { contents: [{ role: 'user', parts }] };
+    if (opts.search) body.tools = [{ google_search: {} }]; else if (opts.json) body.generationConfig = { responseMimeType: 'application/json' };
+    const list = TEXT_MODELS[opts.modelTier === 'quick' ? 'quick' : 'default'];
+    return withModels('text-' + (opts.modelTier === 'quick' ? 'q' : 'd'), list, async m => {
+      const j = await call(`${API}/models/${m}:generateContent`, body, opts.signal);
+      const t = textOf(j); if (!t) throw err('empty', 'Leere Antwort');
+      const sources = (j?.candidates?.[0]?.groundingMetadata?.groundingChunks || []).map(c => c.web).filter(w => w?.uri).map(w => ({ url: w.uri, title: w.title || w.uri }));
+      return { text: t, sources };
+    });
+  }
+  const toPrompt = input => typeof input === 'string' ? input : (Array.isArray(input) ? input.map(m => (m.role === 'assistant' ? 'Antwort: ' : '') + m.content).join('\n\n') : String(input));
+  const sample = (input, opts = {}) => genText(toPrompt(input), { images: opts.images, modelTier: opts.modelTier, search: !!opts.webSearch, signal: opts.signal }).then(r => (opts.onText?.({ text: r.text, delta: r.text }), { text: r.text, truncated: false, sources: r.sources }));
+  sample.json = async (input, opts = {}) => { const r = await genText(toPrompt(input), { images: opts.images, modelTier: opts.modelTier, json: !opts.webSearch, search: !!opts.webSearch, signal: opts.signal }); const m = r.text.match(/[\[{][\s\S]*[\]}]/); if (!m) throw err('parse', 'Keine JSON-Antwort'); return JSON.parse(m[0]) };
+  sample.limits = async () => ({ images: true, webSearch: true });
+
+  // Bild-KI: Foto rein, neues Produktbild raus. Sucht das Bild in jeder bekannten Antwortform.
+  const findImage = o => { if (!o || typeof o !== 'object') return null; const d = o.inlineData || o.inline_data; if (d?.data) return { data: d.data, type: d.mimeType || d.mime_type }; if (typeof o.data === 'string' && /^image\//.test(o.mime_type || o.mimeType || '') && o.data.length > 200) return { data: o.data, type: o.mime_type || o.mimeType }; for (const v of Array.isArray(o) ? o : Object.values(o)) { const f = findImage(v); if (f) return f } return null };
+  async function genImage(blob, prompt, tier = 'lite', opts = {}) {
+    const data = await b64(blob), mime = blob.type || 'image/jpeg';
+    return withModels('img-' + tier, IMAGE_MODELS[tier] || IMAGE_MODELS.lite, async m => {
+      let j, via = 'generateContent';
+      try {
+        j = await call(`${API}/models/${m}:generateContent`, { contents: [{ role: 'user', parts: [{ text: prompt }, { inline_data: { mime_type: mime, data } }] }], generationConfig: { responseModalities: ['IMAGE'], imageConfig: { aspectRatio: opts.aspect || '3:4' } } }, opts.signal);
+      } catch (e) {
+        if (e?.code !== 'no_model' && e?.code !== 'api') throw e; via = 'interactions';
+        j = await call(`${API}/interactions`, { model: m, input: [{ type: 'text', text: prompt }, { type: 'image', mime_type: mime, data }], response_format: { type: 'image', mime_type: 'image/png', aspect_ratio: opts.aspect || '3:4' } }, opts.signal);
+      }
+      const f = findImage(j); if (!f) { const why = textOf(j) || j?.candidates?.[0]?.finishReason || 'kein Bild'; throw err('no_image', 'Gemini hat kein Bild geliefert: ' + String(why).slice(0, 160)) }
+      addCost(m); return { blob: fromB64(f.data, f.type), model: m, via };
+    });
+  }
+  function addCost(m) { try { const c = JSON.parse(localStorage.getItem('fundusCost') || '{}'); c[m] = (c[m] || 0) + 1; localStorage.setItem('fundusCost', JSON.stringify(c)) } catch (e) {} }
+  const costSoFar = () => { try { const c = JSON.parse(localStorage.getItem('fundusCost') || '{}'); let n = 0, usd = 0; for (const [m, k] of Object.entries(c)) { n += k; usd += k * (PRICE[m] || 0.067) } return { n, usd } } catch (e) { return { n: 0, usd: 0 } } };
+  async function testKey() { const r = await genText('Antworte nur mit dem Wort OK.', { modelTier: 'quick' }); return /ok/i.test(r.text) }
+
+  /* ---------- Sicherung ---------- */
+  async function exportAll() {
+    await ready; const blobs = await reqAll('blobs'); const out = { app: 'fundus', v: 1, at: new Date().toISOString(), docs: Object.fromEntries(docs), blobs: {} };
+    for (const [id, b] of blobs) if (b) out.blobs[id] = { type: b.type, data: await b64(b) };
+    return new Blob([JSON.stringify(out)], { type: 'application/json' });
+  }
+  async function importAll(file) {
+    const j = JSON.parse(await file.text()); if (j?.app !== 'fundus') throw new Error('Das ist keine Fundus-Sicherung');
+    for (const [id, b] of Object.entries(j.blobs || {})) await tx('blobs', 'readwrite', s => s.put(fromB64(b.data, b.type), id));
+    for (const [k, v] of Object.entries(j.docs || {})) { docs.set(k, v); await persist(k, v); notify(k) }
+    return Object.keys(j.docs || {}).length;
+  }
+
+  /* ---------- Bilder aus der Datenbank über den Service Worker ausliefern ---------- */
+  const swReady = (async () => {
+    if (!('serviceWorker' in navigator)) return false;
+    try {
+      await navigator.serviceWorker.register('sw.js', { scope: './' });
+      if (!navigator.serviceWorker.controller) {
+        await navigator.serviceWorker.ready;
+        if (!navigator.serviceWorker.controller) { if (!sessionStorage.getItem('fundusSwReload')) { sessionStorage.setItem('fundusSwReload', '1'); location.reload(); return new Promise(() => {}) } }
+      }
+      return true;
+    } catch (e) { console.log('sw', e); return false }
+  })();
+
+  const user = { id: async () => 'ich', profile: async () => null };
+  window.FUNDUS = { genImage, genText, testKey, costSoFar, exportAll, importAll, hasKey: () => !!KEY(), setKey: k => { try { k ? localStorage.setItem('fundusGeminiKey', k.trim()) : localStorage.removeItem('fundusGeminiKey') } catch (e) {} }, getBlob: id => assetsApi.get(id), PRICE };
+  window.claude = { use: async name => { await swReady; if (name === 'db') return dbApi; if (name === 'assets') return assetsApi; if (name === 'user') return user; if (name === 'sample') return KEY() ? sample : null; return null } };
+})();
