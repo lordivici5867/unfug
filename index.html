@@ -9,14 +9,14 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Fundus">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="theme-color" content="#f2f1ee">
+<meta name="theme-color" content="#ffffff">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300;400;500;600&family=IBM+Plex+Serif:ital,wght@1,300;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#f2f1ee,#0f0f0f);--card:light-dark(#fff,#1b1b1a);--ink:light-dark(#121212,#f0efeb);--mute:light-dark(#686763,#a19f9a);--line:light-dark(#dcdad5,#30302e);--tile:#faf9f7;--hero:light-dark(#e6e5e1,#1a1a19);--acc:light-dark(#2e46ff,#8d9aff);--sans:'IBM Plex Sans',system-ui,-apple-system,sans-serif;--serif:'IBM Plex Serif',Georgia,serif;--mono:'IBM Plex Mono',ui-monospace,monospace}
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f0f0f);--card:light-dark(#f4f4f3,#1b1b1a);--ink:light-dark(#121212,#f0efeb);--mute:light-dark(#686763,#a19f9a);--line:light-dark(#dcdad5,#30302e);--tile:light-dark(#f1f1f0,#1d1d1c);--hero:light-dark(#e6e5e1,#1a1a19);--acc:light-dark(#2e46ff,#8d9aff);--sans:'IBM Plex Sans',system-ui,-apple-system,sans-serif;--serif:'IBM Plex Serif',Georgia,serif;--mono:'IBM Plex Mono',ui-monospace,monospace}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html{scroll-padding-top:72px;-webkit-text-size-adjust:100%}
@@ -30,6 +30,26 @@ h1,h2,h3{margin:0;font-weight:400;line-height:1.05;letter-spacing:-.02em}
 .mute{color:var(--mute)}
 .app{max-width:560px;margin:0 auto;min-height:100vh;background:var(--bg);position:relative}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+
+.streak[hidden]{display:none!important}
+.vt{font-size:30px;letter-spacing:-.03em;font-weight:500}
+main.v-schrank .grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;margin:0 -16px}
+main.v-schrank .tile{border-radius:0;aspect-ratio:4/5}
+main.v-schrank .tile img{width:88%;height:88%}
+main.v-schrank .it b{font:400 13px/1.3 var(--sans);margin:2px 8px 12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+main.v-schrank .it .br{display:block;margin:8px 8px 0;font-size:13px;color:var(--mute)}
+main.v-schrank .it .br.on{color:var(--ink)}
+.card{box-shadow:none}
+.inp{min-height:46px;border-radius:999px;border:1px solid var(--line);background:var(--card);padding:10px 16px}
+.shopc{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 10px}
+.shopc .tile{aspect-ratio:4/5;border-radius:0;padding:14px;align-content:end;justify-items:start;text-align:left}
+.shopc .tile .cat{font:500 12px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
+.shopc .tile p{margin:6px 0 0;font-size:14px;line-height:1.35}
+.shopc .meta{display:flex;justify-content:space-between;gap:8px;margin-top:8px;font-size:14px}
+.shopc .meta b{font-weight:500}
+.shopc .acts{display:flex;gap:6px;margin-top:8px}
+.heart{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;border:1px solid var(--line)}
+.heart.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 details.cmp{margin-top:10px;text-align:center}details.cmp summary{cursor:pointer;color:var(--mute);font-size:14px}
 </style>
 </head>
@@ -37,8 +57,8 @@ details.cmp{margin-top:10px;text-align:center}details.cmp summary{cursor:pointer
 <div class="app">
 
 <style>
-.top{position:sticky;top:0;z-index:20;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;padding:calc(10px + env(safe-area-inset-top)) 16px 10px;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
-.mark{font:600 22px/1 var(--sans);letter-spacing:-.03em}
+.top{position:sticky;top:0;z-index:20;display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:8px;padding:calc(10px + env(safe-area-inset-top)) 16px 10px;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+.mark{font:600 17px/1 var(--sans);letter-spacing:.14em;grid-column:1}
 .streak{display:inline-flex;align-items:center;gap:6px;font:500 15px var(--sans);min-height:44px}
 .streak svg{width:18px;height:18px}
 .lvl{justify-self:end;display:inline-flex;align-items:center;gap:8px;min-height:44px;font:500 14px var(--sans)}
@@ -48,7 +68,7 @@ details.cmp{margin-top:10px;text-align:center}details.cmp summary{cursor:pointer
 .ring span{width:28px;height:28px;border-radius:50%;background:var(--bg);display:grid;place-items:center}
 </style>
 <header class="top">
-  <button class="streak" data-a="go" data-v="profil" aria-label="Serie"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 4.0934 12.6879c-.3488.4185-.5232.6278-.5258.8046a.5.5 0 0 0 .1856.3964c.1375.1111.41.1111.9548.1111H12l-1 8 8.9065-10.6879c.3488-.4185.5232-.6278.5259-.8046a.5.5 0 0 0-.1857-.3964C20.1092 10 19.8368 10 19.292 10H12z"/></svg><b id="streakN">0</b></button>
+  <button class="streak" data-a="go" data-v="profil" aria-label="Serie" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 4.0934 12.6879c-.3488.4185-.5232.6278-.5258.8046a.5.5 0 0 0 .1856.3964c.1375.1111.41.1111.9548.1111H12l-1 8 8.9065-10.6879c.3488-.4185.5232-.6278.5259-.8046a.5.5 0 0 0-.1857-.3964C20.1092 10 19.8368 10 19.292 10H12z"/></svg><b id="streakN">0</b></button>
   <div class="mark">FUNDUS</div>
   <button class="lvl" data-a="go" data-v="profil" aria-label="Level und Profil"><span id="lvlName" class="mute"></span><span class="ring" id="ring" style="--p:0"><span id="lvlN">1</span></span></button>
 </header>
@@ -85,21 +105,20 @@ main{padding:0 16px 132px}
 </main>
 
 <style>
-.nav{position:fixed;z-index:30;bottom:0;left:50%;transform:translateX(-50%);width:min(560px,100%);display:grid;grid-template-columns:repeat(5,1fr);align-items:end;padding:6px 8px calc(8px + env(safe-area-inset-bottom));background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--line)}
-.nav button{display:flex;flex-direction:column;align-items:center;gap:2px;min-height:52px;justify-content:center;font:500 13px var(--sans);color:var(--mute)}
-.nav button.on{color:var(--ink)}
+.nav{position:fixed;z-index:30;bottom:calc(14px + env(safe-area-inset-bottom));left:16px;right:88px;max-width:420px;display:grid;grid-template-columns:repeat(4,1fr);align-items:center;gap:4px;padding:6px;border-radius:999px;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 8px 30px rgba(0,0,0,.10)}
+.nav button{display:grid;place-items:center;height:48px;border-radius:999px;color:var(--ink)}
+.nav button.on{background:var(--card)}
 .nav svg{width:24px;height:24px}
-.nav .mid{transform:translateY(-14px);color:var(--ink)}
-.nav .mid span{width:62px;height:62px;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center;box-shadow:0 8px 24px rgba(0,0,0,.25)}
-.nav .mid svg{width:28px;height:28px}
+.gfab{position:fixed;z-index:30;bottom:calc(14px + env(safe-area-inset-bottom));right:16px;width:60px!important;height:60px;min-height:60px;padding:0;border-radius:50%;box-shadow:0 8px 24px rgba(0,0,0,.22)}
+.gfab svg{width:26px;height:26px}
 </style>
 <nav class="nav" aria-label="Hauptnavigation">
-  <button data-a="go" data-v="heute"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21v-7.4c0-.5601 0-.8401.109-1.054a1 1 0 0 1 .437-.437C9.76 12 10.04 12 10.6 12h2.8c.5601 0 .8401 0 1.054.109a1 1 0 0 1 .437.437c.109.2139.109.4939.109 1.054V21M11.0177 2.764 4.2354 8.0391c-.4534.3527-.68.529-.8434.7498a2 2 0 0 0-.318.6502C3 9.7035 3 9.9907 3 10.565V17.8c0 1.1201 0 1.6801.218 2.108.1917.3763.4977.6823.874.874C4.5198 21 5.08 21 6.2 21h11.6c1.1201 0 1.6802 0 2.108-.218a2 2 0 0 0 .874-.874C21 19.4801 21 18.9201 21 17.8v-7.2349c0-.5744 0-.8616-.074-1.126a2 2 0 0 0-.318-.6502c-.1633-.2208-.39-.3971-.8434-.7498L12.9823 2.764c-.3513-.2732-.527-.4099-.721-.4624a1 1 0 0 0-.5226 0c-.194.0525-.3697.1891-.721.4624"/></svg>Heute</button>
-  <button data-a="go" data-v="inspo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 22v-5m0-10V2M2 4.5h5m-5 15h5M13 3l-1.7342 4.5089c-.282.7332-.423 1.0998-.6423 1.4082a3 3 0 0 1-.7064.7064c-.3084.2193-.675.3603-1.4082.6423L4 12l4.5089 1.7342c.7332.282 1.0998.423 1.4082.6423.2733.1943.5121.4331.7064.7064.2193.3084.3603.675.6423 1.4082L13 21l1.7342-4.5089c.282-.7332.423-1.0998.6423-1.4082a3 3 0 0 1 .7064-.7064c.3084-.2193.675-.3603 1.4082-.6423L22 12l-4.5089-1.7342c-.7332-.282-1.0998-.423-1.4082-.6423a3 3 0 0 1-.7064-.7064c-.2193-.3084-.3603-.675-.6423-1.4082z"/></svg>Inspo</button>
-  <button class="mid" data-a="go" data-v="style" aria-label="Outfits stylen"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 4V2m0 14v-2M8 9h2m10 0h2m-4.2 2.8L19 13m-1.2-6.8L19 5M3 21l9-9m.2-5.8L11 5"/></svg></span>Stylen</button>
-  <button data-a="go" data-v="schrank"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3.5 3.5 6.2l1.7 4.4 1.8-.8V20.5h10V9.8l1.8.8 1.7-4.4L16 3.5c-.6 1.7-2.2 2.8-4 2.8S8.6 5.2 8 3.5Z"/></svg>Schrank</button>
-  <button data-a="go" data-v="profil"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21c0-1.3956 0-2.0933-.1722-2.6611a4 4 0 0 0-2.6667-2.6667C16.5933 15.5 15.8956 15.5 14.5 15.5h-5c-1.3956 0-2.0933 0-2.6611.1722a4 4 0 0 0-2.6667 2.6667C4 18.9067 4 19.6044 4 21M16.5 7.5c0 2.4853-2.0147 4.5-4.5 4.5S7.5 9.9853 7.5 7.5 9.5147 3 12 3s4.5 2.0147 4.5 4.5"/></svg>Profil</button>
+  <button data-a="go" data-v="inspo" aria-label="Inspiration"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 22v-5m0-10V2M2 4.5h5m-5 15h5M13 3l-1.7 4.5c-.3.7-.4 1.1-.6 1.4a3 3 0 0 1-.7.7c-.3.2-.7.4-1.4.6L4 12l4.5 1.7c.7.3 1.1.4 1.4.6.3.2.5.5.7.7.2.3.4.7.6 1.4L13 21l1.7-4.5c.3-.7.4-1.1.6-1.4.2-.3.5-.5.7-.7.3-.2.7-.4 1.4-.6L22 12l-4.5-1.7c-.7-.3-1.1-.4-1.4-.6a3 3 0 0 1-.7-.7c-.2-.3-.4-.7-.6-1.4L13 3Z"/></svg></button>
+  <button data-a="go" data-v="style" aria-label="Stylen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12l9.6 4.8c.2.1.3.1.4.1s.2 0 .4-.1L22 12M2 17l9.6 4.8c.2.1.3.1.4.1s.2 0 .4-.1L22 17M2 7l9.6-4.8c.2-.1.3-.1.4-.1s.2 0 .4.1L22 7l-9.6 4.8c-.2.1-.3.1-.4.1s-.2 0-.4-.1L2 7Z"/></svg></button>
+  <button data-a="go" data-v="schrank" aria-label="Kleiderschrank"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3.5 3.5 6.2l1.7 4.4 1.8-.8V20.5h10V9.8l1.8.8 1.7-4.4L16 3.5c-.6 1.7-2.2 2.8-4 2.8S8.6 5.2 8 3.5Z"/></svg></button>
+  <button data-a="go" data-v="shop" aria-label="Shop"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8h12l-1 12H7L6 8Zm3 0V6.5a3 3 0 0 1 6 0V8"/></svg></button>
 </nav>
+<button class="btn gfab" data-a="add" aria-label="Hinzufügen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
 
 <style>
 .sheet{position:fixed;inset:0;z-index:50;display:none}
@@ -1017,6 +1036,7 @@ function dm(){
 }
 const dmItems=cat=>active().filter(i=>i.cat===cat).sort((a,b)=>(fits(b)-fits(a))||((a.worn||0)-(b.worn||0)));
 function vStyleWrap(){
+  return `<div class="sec" style="margin-top:12px"><h1 class="vt">Stylen</h1><p class="mute" style="margin:6px 0 0">Wisch durch deine Teile, wie bei Clueless.</p></div>`+vDress();
   return `<div class="sec" style="margin-top:12px"><h1 style="font-size:44px;letter-spacing:-.04em">Style mich</h1><div class="seg" role="tablist"><button role="tab" aria-selected="${S.mode!=='dress'}" class="${S.mode!=='dress'?'on':''}" data-a="mode" data-v="ki">KI-Looks</button><button role="tab" aria-selected="${S.mode==='dress'}" class="${S.mode==='dress'?'on':''}" data-a="mode" data-v="dress">Dress Me</button></div></div>`+(S.mode==='dress'?vDress():vStyle());
 }
 function vDress(){
@@ -1071,12 +1091,12 @@ function vSchrank(){
   const rail=a.filter(i=>fits(i)&&['top','kleid','jacke'].includes(i.cat)).slice(0,20);
   const cand=declCands();
   return `
-<div class="sec" style="margin-top:12px;display:flex;justify-content:space-between;align-items:flex-end"><h1 style="font-size:44px;letter-spacing:-.04em">Schrank</h1><span class="mute">${a.length} Teile</span></div>
-${rail.length?`<div class="rail"><div class="hs">${rail.map(i=>`<button class="hang" data-a="item" data-id="${esc(i.id)}" aria-label="${esc(i.name)}"><i class="hook"></i><div class="tile"><img src="_blob/${esc(i.img)}" alt=""></div></button>`).join('')}</div><p class="note">Deine ${SEASN[S.season]}-Stange</p></div>`:''}
-${a.length?`<div class="sec card" style="display:grid;gap:10px"><div style="display:flex;justify-content:space-between;align-items:center"><h3 style="font-size:24px">Ausmist-Runde</h3><span class="xp">+15 XP je Teil</span></div><p style="margin:0">${cand.length?`${cand.length} ${cand.length===1?'Teil wartet':'Teile warten'} schon lange auf ihren Einsatz.`:'Gerade trägst du alles. Du kannst trotzdem deine am seltensten getragenen Teile durchgehen.'}</p><button class="btn ghost" data-a="declstart">Runde starten</button></div>`:''}
+<div class="sec" style="margin-top:12px;display:flex;justify-content:space-between;align-items:flex-end"><h1 class="vt">Kleiderschrank</h1><span class="mute">${a.length} Teile</span></div>
+${false&&rail.length?`<div class="rail"><div class="hs">${rail.map(i=>`<button class="hang" data-a="item" data-id="${esc(i.id)}" aria-label="${esc(i.name)}"><i class="hook"></i><div class="tile"><img src="_blob/${esc(i.img)}" alt=""></div></button>`).join('')}</div><p class="note">Deine ${SEASN[S.season]}-Stange</p></div>`:''}
+${false&&a.length?`<div class="sec card" style="display:grid;gap:10px"><div style="display:flex;justify-content:space-between;align-items:center"><h3 style="font-size:24px">Ausmist-Runde</h3><span class="xp">+15 XP je Teil</span></div><p style="margin:0">${cand.length?`${cand.length} ${cand.length===1?'Teil wartet':'Teile warten'} schon lange auf ihren Einsatz.`:'Gerade trägst du alles. Du kannst trotzdem deine am seltensten getragenen Teile durchgehen.'}</p><button class="btn ghost" data-a="declstart">Runde starten</button></div>`:''}
 <div class="sec frow">${S.items.length?`<button class="chip selb${S.sel?' on':''}" data-a="selmode">${S.sel?'Fertig':'Auswählen'}</button>`:''}<div class="hs"><button class="chip${S.cat==='alle'?' on':''}" data-a="cat" data-v="alle">Alle <small>${a.length}</small></button>${CATS.map(([k,n])=>{const c=a.filter(i=>i.cat===k).length;return c?`<button class="chip${S.cat===k?' on':''}" data-a="cat" data-v="${k}">${n} <small>${c}</small></button>`:''}).join('')}${out.length?`<button class="chip${S.cat==='aus'?' on':''}" data-a="cat" data-v="aus">Aussortiert <small>${out.length}</small></button>`:''}</div></div>
-<div class="sec" style="margin-top:14px">${S.pending.length&&S.batch?.n>1?`<div class="batch"><div class="sh"><b>Fotos werden optimiert</b><span class="mute">${S.batch.d} von ${S.batch.n}</span></div><div class="bar"><i style="width:${Math.round(S.batch.d/S.batch.n*100)}%"></i></div></div>`:''}${list.length||S.pending.length?`<div class="grid">${S.pending.map((j,k)=>waitHtml(j.url,j.step,k)).join('')}${list.map(i=>`<button class="it${S.sel?.has(i.id)?' on':''}" data-a="${S.sel?'pick':'item'}" data-id="${esc(i.id)}" ${S.sel?`aria-pressed="${S.sel.has(i.id)}"`:''}><div class="tile"><img src="_blob/${esc(i.img)}" alt="" loading="lazy">${S.sel?`<span class="chk">${IC.check}</span>`:''}</div><b>${esc(i.name)}</b><small>${i.status?(i.status==='verkaufen'?'Zum Verkaufen':'Zum Spenden'):(i.worn?`${i.worn}× getragen`:'noch nie getragen')}</small></button>`).join('')}</div>`:`<div class="empty">${S.loaded.items?'Hier ist noch nichts. Fotografier deine ersten Teile.':'Schrank wird geladen …'}</div>`}</div>
-${S.sel?`<div class="selbar"><button class="btn ghost sm" data-a="selall" style="border-color:var(--line)">${S.sel.size===list.length&&list.length?'Keine':'Alle'}</button><button class="btn sm del" data-a="seldel" ${S.sel.size?'':'disabled'}>${S.sel.size?`${S.sel.size} ${S.sel.size===1?'Teil':'Teile'} löschen`:'Teile antippen'}</button></div>`:`<button class="btn fab" data-a="add" aria-label="Hinzufügen">${IC.plus}</button>`}`;
+<div class="sec" style="margin-top:14px">${S.pending.length&&S.batch?.n>1?`<div class="batch"><div class="sh"><b>Fotos werden optimiert</b><span class="mute">${S.batch.d} von ${S.batch.n}</span></div><div class="bar"><i style="width:${Math.round(S.batch.d/S.batch.n*100)}%"></i></div></div>`:''}${list.length||S.pending.length?`<div class="grid">${S.pending.map((j,k)=>waitHtml(j.url,j.step,k)).join('')}${list.map(i=>`<button class="it${S.sel?.has(i.id)?' on':''}" data-a="${S.sel?'pick':'item'}" data-id="${esc(i.id)}" ${S.sel?`aria-pressed="${S.sel.has(i.id)}"`:''}><div class="tile"><img src="_blob/${esc(i.img)}" alt="" loading="lazy">${S.sel?`<span class="chk">${IC.check}</span>`:''}</div><small class="br${i.brand?' on':''}">${esc(i.brand||'Ohne Marke')}</small><b>${esc(i.name)}</b></button>`).join('')}</div>`:`<div class="empty">${S.loaded.items?'Hier ist noch nichts. Fotografier deine ersten Teile.':'Schrank wird geladen …'}</div>`}</div>
+${S.sel?`<div class="selbar"><button class="btn ghost sm" data-a="selall" style="border-color:var(--line)">${S.sel.size===list.length&&list.length?'Keine':'Alle'}</button><button class="btn sm del" data-a="seldel" ${S.sel.size?'':'disabled'}>${S.sel.size?`${S.sel.size} ${S.sel.size===1?'Teil':'Teile'} löschen`:'Teile antippen'}</button></div>`:''}`;
 }
 
 function vInspo(){
@@ -1085,12 +1105,49 @@ function vInspo(){
   const dna=Object.values(cnt).sort((a,b)=>b.k-a.k).slice(0,8);
   const words={};for(const x of pins)for(const r of x.pieces||[]){const w=r.desc.split(' ')[0];if(w.length>3)words[w]=(words[w]||0)+1}
   return `
-<div class="sec" style="margin-top:12px"><h1 style="font-size:44px;letter-spacing:-.04em">Inspo</h1><p class="mute" style="margin:8px 0 0">Mach Screenshots von deinen Pinterest-Pins und lade sie hier hoch. Ich lese Farben, Silhouette und Schlüsselteile und style sie dann aus deinem Schrank nach.</p></div>
-<div class="sec" style="margin-top:16px"><label class="btn">${IC.plus}Screenshots hochladen<input type="file" accept="image/*" multiple data-file="pins" hidden></label><div id="pprog" class="prog"></div></div>
+<div class="sec" style="margin-top:12px;display:flex;justify-content:space-between;align-items:center;gap:12px"><h1 class="vt">Inspiration</h1><label class="btn ghost sm">${IC.plus}Pins<input type="file" accept="image/*" multiple data-file="pins" hidden></label></div>
+<p class="mute" style="margin:6px 0 0">Screenshots von Pinterest hochladen. Ich style sie aus deinem Schrank nach und zeige, was fehlt.</p><div id="pprog" class="prog"></div>
 ${dna.length?`<div class="sec card dna"><h3 style="font-size:24px">Deine Stil-DNA</h3><div class="sw2">${dna.map(c=>`<span><i style="background:${esc(c.hex)}"></i>${esc(c.n)}</span>`).join('')}</div>${Object.keys(words).length?`<p class="mute" style="margin:0">Taucht oft auf: ${esc(Object.entries(words).sort((a,b)=>b[1]-a[1]).slice(0,5).map(w=>w[0]).join(', '))}</p>`:''}</div>`:''}
-<div class="sec">${pins.length?`<div class="masonry">${[...pins].reverse().map(x=>`<button class="pin" data-a="pin" data-id="${esc(x.id)}"><img src="_blob/${esc(x.img)}" alt="" loading="lazy" style="aspect-ratio:${+x.w||3}/${+x.h||4}"><h3>${esc(x.title)}</h3><div class="dots">${(x.palette||[]).map(c=>`<i style="background:${esc(c.hex)}"></i>`).join('')}</div></button>`).join('')}</div>`:`<div class="empty">${S.loaded.inspo?'Noch keine Pins. Dein Moodboard startet hier.':'Wird geladen …'}</div>`}</div>`;
+<div class="sec">${pins.length?`<div class="masonry">${[...pins].reverse().map(x=>`<button class="pin" data-a="pin" data-id="${esc(x.id)}"><img src="_blob/${esc(x.img)}" alt="" loading="lazy" style="aspect-ratio:${+x.w||3}/${+x.h||4}"><h3>${esc(x.title)}</h3><div class="dots">${(x.palette||[]).map(c=>`<i style="background:${esc(c.hex)}"></i>`).join('')}</div></button>`).join('')}</div>`:`<div class="empty">${S.loaded.inspo?'Noch keine Pins. Dein Moodboard startet hier.':'Wird geladen …'}</div>`}</div>
+${pins.length?`<div class="sec"><h2>Aus deinem Schrank</h2></div>${vStyle()}`:''}`;
 }
 
+
+/* ---------- Shop: Teile finden, die zu deinem Schrank passen ---------- */
+function shopPrompt(q){
+  const p=P();const it=active().slice(0,60).map(i=>`${i.name} (${CATN[i.cat]||i.cat})`).join('; ');
+  const pins=S.inspo.slice(-8).map(x=>`${x.title}: ${x.vibe||''}`).join(' | ');
+  return `Du bist eine Personal Shopperin mit gutem Geschmack. ${q?`Gesucht: „${q}“.`:'Finde Teile, die in diesem Kleiderschrank fehlen und am meisten neue Outfits ermöglichen.'}
+Kleiderschrank: ${it||'noch leer'}.
+Inspiration (Pinterest): ${pins||'keine'}.
+Stil: ${(p.styles||[]).join(', ')||'offen'}. Mag: ${p.likes||'-'}. Vermeidet: ${p.avoid||'-'}.
+Suche im Web nach 6 echten, aktuell erhältlichen Produkten in deutschen oder EU-Onlineshops (gern auch Second Hand wie Vinted oder Vestiaire). Antworte nur mit JSON:
+{"items":[{"name":"Produktname","brand":"Marke","cat":"top|bottom|kleid|jacke|strumpf|schuhe|tasche|accessoire","price":"z. B. 49 €","shop":"Shopname","url":"https-Link zur Produktseite","why":"ein kurzer Satz, warum es passt und womit aus dem Schrank"}]}`;
+}
+async function shopFind(q){
+  if(!S.sample){toast('Trag zuerst im Profil deinen Gemini-Schlüssel ein.');return}
+  S.shopBusy=true;S.shopQ=q||'';render();
+  try{const v=await S.sample.json(shopPrompt(q),{webSearch:true,modelTier:'default'});S.shop=(v.items||[]).filter(x=>x&&x.name).slice(0,8).map(x=>({name:String(x.name).slice(0,80),brand:String(x.brand||'').slice(0,40),cat:CATN[x.cat]?x.cat:'',price:String(x.price||'').slice(0,20),shop:String(x.shop||'').slice(0,30),url:/^https:\/\//.test(x.url||'')?String(x.url):'',why:String(x.why||'').slice(0,160)}))}
+  catch(e){console.log(e);toast('Die Suche hat nicht geklappt.')}
+  S.shopBusy=false;render();
+}
+const shopLink=x=>x.url||('https://www.google.com/search?tbm=shop&q='+encodeURIComponent(`${x.brand} ${x.name}`));
+function shopCard(x,k,wish){
+  const saved=S.wish?.some(w=>w.name===x.name&&w.brand===x.brand);
+  return `<div class="it"><div class="tile"><span class="cat">${esc(CATN[x.cat]||'Fundstück')}</span><p>${esc(x.why||'')}</p></div>
+<div class="meta"><span><b>${esc(x.brand||x.shop||'')}</b><br><span class="mute">${esc(x.name)}</span></span><span>${esc(x.price||'')}</span></div>
+<div class="acts"><a class="btn ghost sm" href="${esc(shopLink(x))}" target="_blank" rel="noopener">Ansehen</a><button class="heart${saved?' on':''}" data-a="${wish?'unwish':'wish'}" data-k="${k}" aria-label="${saved?'Von Wunschliste entfernen':'Auf die Wunschliste'}" aria-pressed="${!!saved}">${IC.heart||'♥'}</button></div></div>`;
+}
+function vShop(){
+  const w=S.wish||[];const tab=S.shopTab||'finden';
+  return `<div class="sec" style="margin-top:12px"><h1 class="vt">Shop</h1></div>
+<div class="seg" role="tablist" style="margin-top:12px"><button role="tab" aria-selected="${tab==='finden'}" class="${tab==='finden'?'on':''}" data-a="shoptab" data-v="finden">Entdecken</button><button role="tab" aria-selected="${tab==='wunsch'}" class="${tab==='wunsch'?'on':''}" data-a="shoptab" data-v="wunsch">Wunschliste${w.length?` · ${w.length}`:''}</button></div>
+${tab==='wunsch'?(w.length?`<div class="sec shopc">${w.map((x,k)=>shopCard(x,k,true)).join('')}</div>`:`<div class="empty sec">Tippe beim Entdecken auf das Herz, dann landet ein Teil hier.</div>`):`
+<form class="sec" id="shopf" style="display:flex;gap:8px;margin-top:16px"><input id="shopq" class="inp" placeholder="z. B. schwarze Mesh-Ballerinas" value="${esc(S.shopQ||'')}" style="flex:1"><button class="btn sm">Suchen</button></form>
+<div class="sec" style="margin-top:12px"><button class="chip" data-a="shopfit">Was fehlt in meinem Schrank?</button></div>
+${S.shopBusy?`<p class="skel sec">Ich suche passende Teile …</p>`:S.shop?.length?`<div class="sec shopc">${S.shop.map((x,k)=>shopCard(x,k,false)).join('')}</div><p class="note">Vorschläge aus der Websuche. Preise und Verfügbarkeit im Shop prüfen.</p>`:`<div class="empty sec">Such nach einem Teil oder lass dir zeigen, was deinem Schrank fehlt.</div>`}`}`;
+}
+IC.heart='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-7-4.4-9-9a5 5 0 0 1 9-3 5 5 0 0 1 9 3c-2 4.6-9 9-9 9Z"/></svg>';
 const bodySvg=(s,w,h)=>`<svg viewBox="0 -14 100 116" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="50" cy="-4" r="8"/><path d="M${50-s} 12C${50-s} 30 ${50-w} 32 ${50-w} 45C${50-w} 56 ${50-h} 58 ${50-h} 68L${50-h+8} 100H${50+h-8}L${50+h} 68C${50+h} 58 ${50+w} 56 ${50+w} 45C${50+w} 32 ${50+s} 30 ${50+s} 12Z"/></svg>`;
 function setHtml(){
   const has=window.FUNDUS?.hasKey(),t=LS.get(TIER_KEY)||'auto',c=FUNDUS.costSoFar();
@@ -1107,6 +1164,7 @@ function vProfil(){
   const p=P();const lv=level(p.xp);const have=new Set(p.badges||[]);
   return `
 ${setHtml()}
+${active().length?`<div class="sec card" style="display:grid;gap:10px"><h2 style="font-size:22px;margin:0">Ausmisten</h2><p style="margin:0" class="mute">${declCands().length} Teile warten schon lange auf ihren Einsatz.</p><button class="btn ghost sm" data-a="declstart">Runde starten</button></div>`:''}
 <div class="sec lv card" style="margin-top:12px"><span class="mute" style="font-size:14px">Level ${lv.i+1}</span><h2>${lv.name}</h2><div class="bar"><i style="width:${Math.round(lv.pct*100)}%"></i></div><p class="note">${p.xp||0} XP · ${lv.next?`noch ${lv.next-(p.xp||0)} bis ${LV[lv.i+1][1]}`:'Maximum'} · beste Serie ${p.best||0} Tage</p></div>
 <div class="sec"><h2>Abzeichen</h2><div class="badges">${BADGES.map(b=>`<div class="bd${have.has(b[0])?' got':''}">${IC.trophy}<b>${b[1]}</b><small>${b[2]}</small></div>`).join('')}</div></div>
 <form class="sec" id="pf" autocomplete="off">
@@ -1186,7 +1244,7 @@ function declSheet(){
 }
 
 /* ---------- render ---------- */
-const VIEWS={heute:vHeute,style:vStyleWrap,schrank:vSchrank,inspo:vInspo,profil:vProfil};
+const VIEWS={heute:vHeute,style:vStyleWrap,schrank:vSchrank,inspo:vInspo,shop:vShop,profil:vProfil};
 function renderChrome(){
   let b=$('#busy');if(S.pending.length&&S.view!=='schrank'){if(!b){b=document.createElement('button');b.id='busy';b.className='busy';b.dataset.a='go';b.dataset.v='schrank';document.querySelector('.app').append(b)}b.innerHTML=`<span class="ic">${IC.load}</span><span id="busyT2"></span>`;$('#busyT2').textContent=busyText()}else b?.remove();
   const p=P();const lv=level(p.xp);
@@ -1196,16 +1254,19 @@ function renderChrome(){
 function render(){
   const ae=document.activeElement;
   if(ae&&ae.closest?.('#main')&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName)){renderChrome();return}
-  $('#main').innerHTML=(S.status?`<p class="note" style="margin-top:12px">${esc(S.status)}</p>`:'')+VIEWS[S.view]();
+  $('#main').className='v-'+S.view;$('#main').innerHTML=(S.status?`<p class="note" style="margin-top:12px">${esc(S.status)}</p>`:'')+VIEWS[S.view]();
   renderChrome();
   if(S.view==='style'&&S.mode==='dress')dmInit();
   const car=$('#car');if(car){car.scrollLeft=S.slide*car.clientWidth;car.addEventListener('scroll',()=>{S.slide=Math.round(car.scrollLeft/car.clientWidth)},{passive:true})}
 }
-function go(v){if(!VIEWS[v])v='heute';if(v!=='schrank')S.sel=null;S.view=v;if(location.hash!=='#'+v)history.replaceState(null,'','#'+v);render();window.scrollTo(0,0)}
+function go(v){if(!VIEWS[v]||v==='heute')v='inspo';if(v!=='schrank')S.sel=null;S.view=v;if(location.hash!=='#'+v)history.replaceState(null,'','#'+v);render();window.scrollTo(0,0)}
 addEventListener('hashchange',()=>{const v=location.hash.slice(1);if(VIEWS[v]&&v!==S.view)go(v)});
 
 /* ---------- actions ---------- */
 const A={
+  shoptab:t=>{S.shopTab=t.dataset.v;render()},shopfit:()=>shopFind(''),
+  wish:t=>{const x=S.shop?.[+t.dataset.k];if(!x)return;const id='w'+uid();col('wish').doc(id).set({...x,id,added:dstr()});toast('Auf der Wunschliste')},
+  unwish:t=>{const x=S.wish?.[+t.dataset.k];if(x)col('wish').doc(x.id).delete()},
   regen:t=>regenItem(t.dataset.id,''),regenpro:t=>regenItem(t.dataset.id,'pro'),useorig:t=>regenItem(t.dataset.id,'orig'),
   savekey:async t=>{const v=($('#gk')?.value||'').trim();if(!v){toast('Bitte den Schlüssel einfügen.');return}FUNDUS.setKey(v);t.disabled=true;t.textContent='Ich teste …';
     try{await FUNDUS.testKey();toast('Schlüssel funktioniert');setTimeout(()=>location.reload(),700)}catch(e){toast(e?.code==='bad_key'?'Google lehnt den Schlüssel ab.':e?.code==='budget'?'Schlüssel ok, aber kein Guthaben.':'Test ging nicht: '+(e?.message||'').slice(0,80));t.disabled=false;t.textContent='Speichern und testen'}},
@@ -1216,12 +1277,12 @@ const A={
   close:closeSheet,
   celeOff:()=>$('#cele').classList.remove('on'),
   prepoff:()=>prepOff(),
-  quick:t=>{S.occ=t.dataset.v;go('style');generate()},
+  quick:t=>{S.occ=t.dataset.v;go('inspo');generate()},
   occ:t=>{S.occ=t.dataset.v;render()},
   season:t=>{S.season=t.dataset.v;render()},
   pinsel:t=>{S.inspoSel=t.dataset.id||null;render()},
   gen:()=>generate(),
-  vibe:t=>{S.vibe=t.dataset.v;go('style');generate()},
+  vibe:t=>{S.vibe=t.dataset.v;go('inspo');generate()},
   clearvibe:()=>{S.vibe='';render()},
   prev:()=>{const c=$('#car');c?.scrollTo({left:Math.max(0,S.slide-1)*c.clientWidth,behavior:'smooth'})},
   next:()=>{const c=$('#car');c?.scrollTo({left:Math.min(S.results.length-1,S.slide+1)*c.clientWidth,behavior:'smooth'})},
@@ -1251,7 +1312,7 @@ const A={
     for(const id of ids){const i=S.byId.get(id);t.textContent=`Lösche ${++n} von ${ids.length} …`;try{await col('items').doc(id).delete();if(i?.img)S.assets?.delete(i.img).catch(()=>{});if(i?.orig)S.assets?.delete(i.orig).catch(()=>{})}catch(e){console.log(e)}}
     S.sel=null;toast(`${ids.length} ${ids.length===1?'Teil':'Teile'} gelöscht`);render();
   },
-  restyle:t=>{S.inspoSel=t.dataset.id;const x=S.inspo.find(p=>p.id===t.dataset.id);if(x?.occ?.[0])S.occ=x.occ[0];closeSheet();go('style');generate()},
+  restyle:t=>{S.inspoSel=t.dataset.id;const x=S.inspo.find(p=>p.id===t.dataset.id);if(x?.occ?.[0])S.occ=x.occ[0];closeSheet();go('inspo');generate()},
   saveitem:async t=>{
     if(needDb())return;const id=t.dataset.id;
     const g=s=>[...document.querySelectorAll(s)].filter(e=>e.checked).map(e=>e.value);
@@ -1407,7 +1468,8 @@ document.addEventListener('pointerup',e=>{
 document.addEventListener('input',e=>{if(e.target.id==='adjT'||e.target.id==='adjE'){cancelAnimationFrame(S.adjR);S.adjR=requestAnimationFrame(drawAdj)}});
 document.addEventListener('beforeinput',e=>{if(e.target.closest?.('[data-paste]')&&e.inputType!=='insertFromPaste')e.preventDefault()});
 document.addEventListener('submit',async e=>{
-  if(e.target.id==='vf'){e.preventDefault();const v=$('#vibe').value.trim().slice(0,80);document.activeElement?.blur();S.vibe=v;go('style');if(v)generate();else toast('Beschreib kurz, worauf du Lust hast.');return}
+  if(e.target.id==='shopf'){e.preventDefault();const v=$('#shopq').value.trim().slice(0,80);document.activeElement?.blur();if(v)shopFind(v);return}
+  if(e.target.id==='vf'){e.preventDefault();const v=$('#vibe').value.trim().slice(0,80);document.activeElement?.blur();S.vibe=v;go('inspo');if(v)generate();else toast('Beschreib kurz, worauf du Lust hast.');return}
   if(e.target.id!=='pf')return;e.preventDefault();if(needDb())return;
   await profReady;const p=structuredClone(P());const first=!st(p,'profile');
   p.body=document.querySelector('input[name=body]:checked')?.value||'';p.height=$('#height').value.slice(0,3);
@@ -1419,7 +1481,7 @@ addEventListener('keydown',e=>{if(e.key==='Escape'){closeSheet();$('#cele').clas
   if(S.view==='style'&&!$('#sheet').classList.contains('open')&&!/INPUT|TEXTAREA/.test(document.activeElement?.tagName||'')){if(e.key==='ArrowLeft')A.prev();if(e.key==='ArrowRight')A.next()}});
 
 /* ---------- boot ---------- */
-S.view=VIEWS[location.hash.slice(1)]?location.hash.slice(1):'heute';
+S.view=VIEWS[location.hash.slice(1)]&&location.hash.slice(1)!=='heute'?location.hash.slice(1):'inspo';
 render();
 const use=n=>window.claude?.use?Promise.resolve(window.claude.use(n)).catch(()=>null):Promise.resolve(null);
 (async()=>{
@@ -1433,6 +1495,7 @@ const use=n=>window.claude?.use?Promise.resolve(window.claude.use(n)).catch(()=>
   const timer=setTimeout(()=>{if(!S.profReady){S.status='Deine Daten sind gerade nicht erreichbar. Sie erscheinen, sobald die Verbindung steht.';render()}},10000);
   const err=()=>{S.status='Die Verbindung zu deinen Daten ist unterbrochen.';render()};
   S.ref.onSnapshot(s=>{S.prof=s.exists?{...s.data()}:null;if(!s.metadata.fromCache||s.exists){if(!S.profReady){S.profReady=true;readyRes();clearTimeout(timer);if(S.status.startsWith('Deine Daten'))S.status=''}}render()},err);
+  col('wish').onSnapshot(s=>{S.wish=s.docs.map(d=>({...d.data(),id:d.id}));if(S.view==='shop')render()},()=>{});
   for(const k of ['items','inspo','outfits'])col(k).onSnapshot(s=>{S[k]=s.docs.map(d=>({...d.data(),id:d.id}));if(k==='items')S.byId=new Map(S.items.map(i=>[i.id,i]));if(!s.metadata.fromCache)S.loaded[k]=true;render()},err);
 })();
 }
