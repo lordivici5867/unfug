@@ -60,6 +60,7 @@ main.v-schrank .it .br.on{color:var(--ink)}
 .shopc{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 10px}
 .shopc .tile{aspect-ratio:4/5;border-radius:0;padding:14px;align-content:end;justify-items:start;text-align:left}
 .shopc .tile .cat{font:500 12px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
+.shopc .tile.hasimg{padding:0;place-items:center;background:var(--tile)}.shopc .tile.hasimg img{width:100%;height:100%;object-fit:contain;padding:10px}.shopc .tile.hasimg .cat,.shopc .tile.hasimg p{display:none}
 .shopc .tile p{margin:6px 0 0;font-size:14px;line-height:1.35}
 .shopc .meta{display:flex;justify-content:space-between;gap:8px;margin-top:8px;font-size:14px}
 .shopc .meta b{font-weight:500}
@@ -1210,34 +1211,38 @@ ${pins.length?vRestyle():''}`;
 function shopPrompt(q){
   const p=P();const it=active().slice(0,60).map(i=>`${i.name} (${CATN[i.cat]||i.cat})`).join('; ');
   const pins=S.inspo.slice(-8).map(x=>`${x.title}: ${x.vibe||''}`).join(' | ');
+  const miss=[...new Set((S.outfits||[]).concat(S.results||[]).flatMap(o=>(o.missing||[]).map(m=>m.item)).filter(Boolean))].slice(0,8).join('; ');
   return `Du bist eine Personal Shopperin mit gutem Geschmack. ${q?`Gesucht: „${q}“.`:'Finde Teile, die in diesem Kleiderschrank fehlen und am meisten neue Outfits ermöglichen.'}
 Kleiderschrank: ${it||'noch leer'}.
 Inspiration (Pinterest): ${pins||'keine'}.
+Beim Nachstylen fehlte zuletzt: ${miss||'nichts notiert'}.
 Stil: ${(p.styles||[]).join(', ')||'offen'}. Mag: ${p.likes||'-'}. Vermeidet: ${p.avoid||'-'}.
 Suche im Web nach 6 echten, aktuell erhältlichen Produkten in deutschen oder EU-Onlineshops (gern auch Second Hand wie Vinted oder Vestiaire). Antworte nur mit JSON:
-{"items":[{"name":"Produktname","brand":"Marke","cat":"top|bottom|kleid|jacke|strumpf|schuhe|tasche|accessoire","price":"z. B. 49 €","shop":"Shopname","url":"https-Link zur Produktseite","why":"ein kurzer Satz, warum es passt und womit aus dem Schrank"}]}`;
+{"items":[{"name":"Produktname","brand":"Marke","cat":"top|bottom|kleid|jacke|strumpf|schuhe|tasche|accessoire","price":"z. B. 49 €","shop":"Shopname","url":"https-Link zur Produktseite","img":"direkter https-Link zum Produktbild (jpg/png/webp) vom Shop, sonst leer","why":"ein kurzer Satz, warum es passt und womit aus dem Schrank"}]}`;
 }
 async function shopFind(q){
   if(!S.sample){toast('Trag zuerst im Profil deinen Gemini-Schlüssel ein.');return}
   S.shopBusy=true;S.shopQ=q||'';render();
-  try{const v=await S.sample.json(shopPrompt(q),{webSearch:true,modelTier:'default'});S.shop=(v.items||[]).filter(x=>x&&x.name).slice(0,8).map(x=>({name:String(x.name).slice(0,80),brand:String(x.brand||'').slice(0,40),cat:CATN[x.cat]?x.cat:'',price:String(x.price||'').slice(0,20),shop:String(x.shop||'').slice(0,30),url:/^https:\/\//.test(x.url||'')?String(x.url):'',why:String(x.why||'').slice(0,160)}))}
+  try{const v=await S.sample.json(shopPrompt(q),{webSearch:true,modelTier:'default'});S.shop=(v.items||[]).filter(x=>x&&x.name).slice(0,8).map(x=>({name:String(x.name).slice(0,80),brand:String(x.brand||'').slice(0,40),cat:CATN[x.cat]?x.cat:'',price:String(x.price||'').slice(0,20),shop:String(x.shop||'').slice(0,30),url:/^https:\/\//.test(x.url||'')?String(x.url):'',img:/^https:\/\//.test(x.img||'')?String(x.img):'',why:String(x.why||'').slice(0,160)}))}
   catch(e){console.log(e);toast('Die Suche hat nicht geklappt.')}
-  S.shopBusy=false;render();
+  if(!q&&S.shop?.length)LS.set('fundusShop',JSON.stringify({d:dstr(),items:S.shop}));S.shopBusy=false;render();
 }
 const shopLink=x=>x.url||('https://www.google.com/search?tbm=shop&q='+encodeURIComponent(`${x.brand} ${x.name}`));
 function shopCard(x,k,wish){
   const saved=S.wish?.some(w=>w.name===x.name&&w.brand===x.brand);
-  return `<div class="it"><div class="tile"><span class="cat">${esc(CATN[x.cat]||'Fundstück')}</span><p>${esc(x.why||'')}</p></div>
+  return `<div class="it"><div class="tile${x.img?' hasimg':''}">${x.img?`<img src="${esc(x.img)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentNode.classList.remove('hasimg');this.remove()">`:''}<span class="cat">${esc(CATN[x.cat]||'Fundstück')}</span><p>${esc(x.why||'')}</p></div>
 <div class="meta"><span><b>${esc(x.brand||x.shop||'')}</b><br><span class="mute">${esc(x.name)}</span></span><span>${esc(x.price||'')}</span></div>
 <div class="acts"><a class="btn ghost sm" href="${esc(shopLink(x))}" target="_blank" rel="noopener">Ansehen</a><button class="heart${saved?' on':''}" data-a="${wish?'unwish':'wish'}" data-k="${k}" aria-label="${saved?'Von Wunschliste entfernen':'Auf die Wunschliste'}" aria-pressed="${!!saved}">${IC.heart||'♥'}</button></div></div>`;
 }
 function vShop(){
   const w=S.wish||[];const tab=S.shopTab||'finden';
+  if(!S.shop&&!S.shopBusy){try{const c=JSON.parse(LS.get('fundusShop')||'null');if(c&&c.d===dstr()&&c.items?.length)S.shop=c.items}catch(e){}
+    if(!S.shop&&S.sample&&active().length)setTimeout(()=>shopFind(''),50)}
   return `<div class="sec" style="margin-top:12px"><h1 class="vt">Shop</h1></div>
 <div class="seg" role="tablist" style="margin-top:12px"><button role="tab" aria-selected="${tab==='finden'}" class="${tab==='finden'?'on':''}" data-a="shoptab" data-v="finden">Entdecken</button><button role="tab" aria-selected="${tab==='wunsch'}" class="${tab==='wunsch'?'on':''}" data-a="shoptab" data-v="wunsch">Wunschliste${w.length?` · ${w.length}`:''}</button></div>
 ${tab==='wunsch'?(w.length?`<div class="sec shopc">${w.map((x,k)=>shopCard(x,k,true)).join('')}</div>`:`<div class="empty sec">Tippe beim Entdecken auf das Herz, dann landet ein Teil hier.</div>`):`
 <form class="sec" id="shopf" style="display:flex;gap:8px;margin-top:16px"><input id="shopq" class="inp" placeholder="z. B. schwarze Mesh-Ballerinas" value="${esc(S.shopQ||'')}" style="flex:1"><button class="btn sm">Suchen</button></form>
-<div class="sec" style="margin-top:12px"><button class="chip" data-a="shopfit">Was fehlt in meinem Schrank?</button></div>
+<div class="sec" style="margin-top:12px"><button class="chip" data-a="shopfit">Neue Vorschläge für mich</button></div>
 ${S.shopBusy?`<p class="skel sec">Ich suche passende Teile …</p>`:S.shop?.length?`<div class="sec shopc">${S.shop.map((x,k)=>shopCard(x,k,false)).join('')}</div><p class="note">Vorschläge aus der Websuche. Preise und Verfügbarkeit im Shop prüfen.</p>`:`<div class="empty sec">Such nach einem Teil oder lass dir zeigen, was deinem Schrank fehlt.</div>`}`}`;
 }
 IC.layers='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M2 12l10 5 10-5M2 17l10 5 10-5M2 7l10-5 10 5-10 5L2 7Z"/></svg>';
