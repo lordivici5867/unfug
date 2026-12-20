@@ -121,7 +121,7 @@
   }
 
   /* ---------- Bilder aus der Datenbank über den Service Worker ausliefern ---------- */
-  const swReady = (async () => {
+  const swReady = Promise.race([new Promise(r => setTimeout(() => r(false), 4000)), (async () => {
     if (!('serviceWorker' in navigator)) return false;
     try {
       await navigator.serviceWorker.register('sw.js', { scope: './' });
@@ -131,7 +131,21 @@
       }
       return true;
     } catch (e) { console.log('sw', e); return false }
-  })();
+  })()]);
+
+  // Ausweichlösung ohne Service Worker: _blob/-Adressen direkt aus der Datenbank auflösen
+  const blobUrls = new Map();
+  const blobUrl = async id => { if (blobUrls.has(id)) return blobUrls.get(id); const b = await assetsApi.get(id); if (!b) return null; const u = URL.createObjectURL(b); blobUrls.set(id, u); return u };
+  const idOf = s => { const m = String(s || '').match(/_blob\/([0-9a-f]{8,64})(?:$|[?#])/); return m ? m[1] : null };
+  swReady.then(ok => {
+    if (ok && navigator.serviceWorker.controller) return;
+    const fix = async img => { const id = idOf(img.getAttribute('src')); if (!id) return; const u = await blobUrl(id); if (u && idOf(img.getAttribute('src')) === id) img.src = u };
+    const scan = root => { if (root.tagName === 'IMG') fix(root); root.querySelectorAll?.('img[src*="_blob/"]').forEach(fix) };
+    new MutationObserver(ms => { for (const m of ms) { if (m.type === 'attributes') fix(m.target); else m.addedNodes.forEach(n => n.nodeType === 1 && scan(n)) } }).observe(document.documentElement, { subtree: true, childList: true, attributes: true, attributeFilter: ['src'] });
+    scan(document);
+    const of = window.fetch.bind(window);
+    window.fetch = async (input, init) => { const id = idOf(typeof input === 'string' ? input : input?.url); if (id) { const b = await assetsApi.get(id); return b ? new Response(b, { headers: { 'content-type': b.type || 'image/png' } }) : new Response('', { status: 404 }) } return of(input, init) };
+  });
 
   const user = { id: async () => 'ich', profile: async () => null };
   window.FUNDUS = { genImage, genText, testKey, costSoFar, exportAll, importAll, hasKey: () => !!KEY(), setKey: k => { try { k ? localStorage.setItem('fundusGeminiKey', k.trim()) : localStorage.removeItem('fundusGeminiKey') } catch (e) {} }, getBlob: id => assetsApi.get(id), PRICE };
