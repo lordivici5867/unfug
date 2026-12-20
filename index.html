@@ -1604,9 +1604,9 @@ const A={
   },
   restyle:t=>{S.inspoSel=t.dataset.id;const x=S.inspo.find(p=>p.id===t.dataset.id);if(x?.occ?.[0])S.occ=x.occ[0];closeSheet();go('inspo');generate();setTimeout(()=>$('#looks')?.scrollIntoView({behavior:'smooth'}),80)},
   saveitem:async t=>{
-    if(needDb())return;const id=t.dataset.id;
+    if(needDb())return;const id=t.dataset.id;const i=S.byId.get(id)||{};const nc=$('#in-cat').value;
     const g=s=>[...document.querySelectorAll(s)].filter(e=>e.checked).map(e=>e.value);
-    await col('items').doc(id).update({brand:$('#in-brand').value.trim().slice(0,40),model:$('#in-model').value.trim().slice(0,60),name:$('#in-name').value.trim().slice(0,60)||'Teil',cat:$('#in-cat').value,...((v=>v>3&&v<250&&Math.round(v)!==Math.round(parseFloat(i.hcm)||0)?{hcm:Math.round(v),hcmManual:true}:{})(parseFloat($('#in-hcm')?.value))),seasons:g('[id^="is-"]'),occ:g('[id^="io-"]')});
+    await col('items').doc(id).update({brand:$('#in-brand').value.trim().slice(0,40),model:$('#in-model').value.trim().slice(0,60),name:$('#in-name').value.trim().slice(0,60)||'Teil',cat:$('#in-cat').value,...((v=>v>3&&v<250&&Math.round(v)!==Math.round(parseFloat(i.hcm)||0)?{hcm:Math.round(v),hcmManual:true}:{})(parseFloat($('#in-hcm')?.value))),seasons:g('[id^="is-"]'),occ:g('[id^="io-"]'),...(nc!==i.cat?{bfImg:'',sz2:false,hcmManual:false}:{})});
     closeSheet();toast('Gespeichert');
   },
   wearone:async t=>{closeSheet();await wear([t.dataset.id])},
