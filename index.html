@@ -34,7 +34,7 @@ h1,h2,h3{margin:0;font-weight:400;line-height:1.05;letter-spacing:-.02em}
 .streak[hidden]{display:none!important}
 .hs{gap:6px}
 .dmgrp{position:relative}.dmgrp+.dmrow,.dmrow+.dmgrp,.dmgrp+.dmgrp{margin-top:-16px}
-.tk{position:relative;z-index:3;pointer-events:none}.tk .dmsc,.tk .dml.act,.tk .dmrow{pointer-events:none}.tk .dmit img,.tk button,.tk .dmsel{pointer-events:auto}.tk .dml:not(.act) *{pointer-events:none!important}
+.tk{position:relative;z-index:3}.dml:not(.act) *{pointer-events:none!important}
 .dml{position:absolute;inset:0;pointer-events:none}.dml .dmrow{height:100%!important}.dml.act{pointer-events:auto}
 .dml .dmit{align-items:flex-start!important}.dml:not(.act) .dmtools,.dml:not(.act) .dmpin{display:none}
 .dmsel{position:absolute;right:8px;top:60px;display:flex;flex-direction:column;gap:4px;z-index:50}.dmsel .chip{min-height:26px;font-size:12px;padding:0 9px;background:rgba(255,255,255,.9)}.dmsel .chip.on{background:#111;color:#fff}
@@ -1140,12 +1140,12 @@ const DM_H={jacke:150,top:150,kleid:270,bottom:210,strumpf:140,schuhe:90,tasche:
 const _pxcm=()=>Math.max(1.9,Math.min(2.9,(innerHeight-250)/235));
 const HCM_DEF={jacke:72,top:60,kleid:100,bottom:100,strumpf:85,schuhe:14,tasche:28,accessoire:18};let PXCM=2.4;
 const TORSO=42,WIDE=/oversize|baggy|weit|boxy|wide|relaxed/i,SLIM=/slim|eng|fitted|tight|bodycon|figurbetont|ripp/i;
-const BODYW={top:46,jacke:50,kleid:44,bottom:38};
+const BODYW={top:46,jacke:50,kleid:44,bottom:33};
 function bodyFrac(bm,cat){const W=Math.min(400,bm.width),k=W/bm.width,H=Math.round(bm.height*k);const c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(bm,0,0,W,H);const a=g.getImageData(0,0,W,H).data;
   const op=(x,y)=>a[(y*W+x)*4+3]>128;const gapMax=Math.max(2,Math.round(W*.01));
   const span=y=>{const cx=W>>1;const go=dir=>{let x=cx,seen=false,gap=0,last=-1;while(x>=0&&x<W){if(op(x,y)){seen=true;gap=0;last=x}else if(seen){if(++gap>gapMax)break}else if(Math.abs(x-cx)>W*.2)break;x+=dir}return last};const l=go(-1),r=go(1);return l>=0&&r>=0?r-l+1:0};
   const [a0,a1,pc]=cat==='bottom'?[.02,.07,.5]:cat==='kleid'?[.25,.4,.3]:[.4,.9,.2];const v=[];for(let y=Math.round(H*a0);y<=Math.round(H*a1);y+=Math.max(1,Math.round(H*.01)))v.push(span(y));v.sort((x,y)=>x-y);const m=v.filter(x=>x>0)[Math.floor(v.filter(x=>x>0).length*pc)]||0;return m>W*.08?m/W:0}
-const hcmOf=i=>{if(!i.hcmManual&&BODYW[i.cat]&&parseFloat(i.bf)>.05&&parseFloat(i.ar)>.1){const bw=BODYW[i.cat]*(WIDE.test(i.name||'')?1.1:SLIM.test(i.name||'')?.94:1);const h=bw/parseFloat(i.bf)/parseFloat(i.ar);const d=HCM_DEF[i.cat]||60;return Math.max(d*.35,Math.min(d*1.8,h))}const h=parseFloat(i.hcm)>3?parseFloat(i.hcm):HCM_DEF[i.cat]||50;if(i.hcmManual)return h;const w=parseFloat(i.wcm),ar=parseFloat(i.ar);if(w>3&&ar>.1){const hw=w/ar;return Math.max(h*.6,Math.min(h*1.6,(h+hw)/2))}return h};
+const hcmOf=i=>{if(i.cat==='schuhe'&&!i.hcmManual)return (parseFloat(i.hcm)>3?parseFloat(i.hcm):HCM_DEF.schuhe)*1.25;if(!i.hcmManual&&BODYW[i.cat]&&parseFloat(i.bf)>.05&&parseFloat(i.ar)>.1){const bw=BODYW[i.cat]*(WIDE.test(i.name||'')?1.1:SLIM.test(i.name||'')?.94:1);const h=bw/parseFloat(i.bf)/parseFloat(i.ar);const d=HCM_DEF[i.cat]||60;return Math.max(d*.35,Math.min(d*1.8,h))}const h=parseFloat(i.hcm)>3?parseFloat(i.hcm):HCM_DEF[i.cat]||50;if(i.hcmManual)return h;const w=parseFloat(i.wcm),ar=parseFloat(i.ar);if(w>3&&ar>.1){const hw=w/ar;return Math.max(h*.6,Math.min(h*1.6,(h+hw)/2))}return h};
 const rowH=c=>Math.min(420,Math.max(['schuhe','tasche','accessoire'].includes(c)?70:40,Math.round(Math.max(...dmItems(c).map(hcmOf),10)*PXCM))+6);
 let sizeQ=false;
 async function ensureSizes(){
