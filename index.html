@@ -428,6 +428,8 @@ const CATS=[['top','Oberteile'],['bottom','Hosen & Röcke'],['strumpf','Strumpfh
 const CATN=Object.fromEntries(CATS);
 const OCC=[['alltag','Alltag'],['business','Business'],['party','Party'],['date','Date'],['hochzeit','Hochzeitsgast'],['reise','Reise'],['sport','Sport']];
 const OCCN=Object.fromEntries(OCC);
+const OCCSTYLE={party:'Party-Looks dürfen richtig cunty, sexy-selbstbewusst und Y2K sein: Mini, Low-Rise, Korsett- oder Bustier-Top, Neckholder, Mesh, Spitze, Satin, Metallic, Glitzer und Strass, Babydoll, Cargo mit bauchfreiem Top, Netz- oder Glitzerstrumpfhose, Plateau, Kitten Heels oder kniehohe Stiefel, Baguette-Bag, Schmetterlings-Spangen, auffälliger Schmuck. Über-die-Spitze-Getriebenes ist ausdrücklich erwünscht.',
+ date:'Date-Looks dürfen verführerisch und ein bisschen frech sein: Spitze, Satin, Slipdress, figurbetont, ein sexy Detail.'};
 const SEAS=[['fruehling','Frühling'],['sommer','Sommer'],['herbst','Herbst'],['winter','Winter']];
 const SEASN=Object.fromEntries(SEAS);
 const nowSeason=()=>['winter','winter','fruehling','fruehling','fruehling','sommer','sommer','sommer','herbst','herbst','herbst','winter'][new Date().getMonth()];
@@ -1042,7 +1044,7 @@ function outfitPrompt(one,avoid,anchor,opt={}){
   const moodTxt=mood?`Moodboard (mehrere Pinterest-Pins, erkenne den gemeinsamen Stil und style 3 unterschiedliche Looks in diesem Stil):\n${S.inspo.slice(-12).map(x=>`- ${x.title}: ${x.vibe||''} Silhouette: ${x.silhouette||''}. Farben: ${(x.palette||[]).map(c=>c.n).join(', ')}. Teile: ${(x.pieces||[]).map(y=>y.desc).join('; ')}`).join('\n')}`:'';
   return `Du bist eine erfahrene Stylistin. Stelle ${one?'genau 1 Outfit':'3 verschiedene Outfits'} ausschließlich aus dem Kleiderschrank unten zusammen.${one?` Richtung für dieses Outfit: ${one}`:''}${avoid?.length?` Nimm eine andere Kombination als: ${avoid.join(' / ')}.`:''}
 ${anchor?`Dieser Look MUSS dieses Teil enthalten und darum herum gebaut sein: ${anchor.id} (${anchor.name}).\n`:''}${often.length?`Diese Teile hast du zuletzt sehr oft vorgeschlagen, nimm sie nur, wenn es nicht anders geht: ${often.join(', ')}.\n`:''}Nutze die ganze Breite des Kleiderschranks, auch Teile, die selten kombiniert werden. Die Pinterest-Pins geben die Stimmung vor, nicht eine feste Teile-Auswahl.
-Anlass: ${OCCN[S.occ]}. Saison: ${SEASN[S.season]} in Deutschland.${S.vibe?`\nGewünschter Look oder Stimmung: "${S.vibe}". Richte alle drei Outfits danach aus.`:''}
+Anlass: ${OCCN[S.occ]}.${OCCSTYLE[S.occ]?' '+OCCSTYLE[S.occ]+' (Was sie laut Quiz nie trägt, bleibt trotzdem raus.)':''} Saison: ${SEASN[S.season]} in Deutschland.${S.vibe?`\nGewünschter Look oder Stimmung: "${S.vibe}". Richte alle drei Outfits danach aus.`:''}
 Profil: Körperform ${b?b[1]+' ('+b[2]+')':'nicht angegeben'}; Größe ${p.height?p.height+' cm':'nicht angegeben'}; Stil ${(p.styles||[]).join(', ')||'offen'}; mag: ${p.likes||'–'}; trägt nie: ${p.avoid||'–'}.${quizTxt()}
 ${moodTxt}${opt.pin?`\nHAUPTVORLAGE für diesen Look ist der angehängte Pinterest-Pin „${opt.pin.title}“: ${opt.pin.vibe||''} Silhouette: ${opt.pin.silhouette||''}. Farben: ${(opt.pin.palette||[]).map(c=>c.n).join(', ')}. Teile: ${(opt.pin.pieces||[]).map(x=>x.desc).join('; ')}. Schau dir das Bild genau an und style den Look so nah wie möglich daran: gleiche Silhouette, Farbstimmung, Layering, Längen und Details. Nimm für jedes Teil im Pin das ähnlichste Teil aus dem Schrank; was fehlt, nennst du in missing.\n`:''}${pin?`Vorlage (bitte so nah wie möglich nachstylen): ${pin.title}. ${pin.vibe} Silhouette: ${pin.silhouette}. Farben: ${(pin.palette||[]).map(c=>c.n).join(', ')}. Teile: ${(pin.pieces||[]).map(x=>x.desc).join('; ')}. Regeln: ${(pin.rules||[]).join('; ')}.`:''}
 Regeln:
@@ -1084,7 +1086,7 @@ async function generate(){
     if(S.sample){const src=S.inspoSel||'';const dirs=['am nächsten an der Vorlage bzw. am klassischsten','lässiger, mit einem überraschenden Teil','mutiger, eher für den Abend'];const seen=new Set();const pools=splitPools(3);const mp0=src==='__mood'?S.inspo.slice(-24).sort(()=>Math.random()-.5).slice(0,3):[];const mp=mp0.length?[0,1,2].map(k=>mp0[k%mp0.length]):[];const pimg=await Promise.all(mp.map(x=>x.img?FUNDUS.getBlob(x.img).catch(()=>null):null));
       const anc=src&&src!=='__mood'?[null,...pickAnchors(2)]:mp.length?[]:pickAnchors(3);anc.forEach((a,k)=>{if(a&&!pools[k].includes(a))pools[k].push(a)});
       await Promise.all(dirs.map(async(d,k)=>{await new Promise(r=>setTimeout(r,k*250));try{const v=await askJSON(outfitPrompt(d,null,anc[k],{pool:pools[k],pin:mp[k]}),{modelTier:'default',...(pimg[k]?{images:[pimg[k]]}:{})});for(const o of (v.outfits||[]).map(clean).filter(o=>o.ids.length>=2)){const key=[...o.ids].sort().join();if(seen.has(key)||S.results.length>=3)continue;seen.add(key);noteSug(o.ids);S.results.push({...o,src});if(S.results.length===1){clearInterval(tick);S.busy=''}render()}}catch(e){if(aiErr(e))throw e;console.log(e)}}));
-      if(src==='__mood'&&S.results.length)LS.set('fundusMoodLooks5',JSON.stringify({d:dstr(),occ:S.occ,r:S.results}))}
+      if(src==='__mood'&&S.results.length)LS.set('fundusMoodLooks6',JSON.stringify({d:dstr(),occ:S.occ,r:S.results}))}
     if(!S.results.length)S.results=fallback();
     if(!S.results.length)toast('Dafür passt gerade nichts – probier eine andere Saison.');
     else{award(5,'Outfits gestylt','styled');if(S.inspoSel)toast('Pin als Vorlage genutzt')}
@@ -1248,7 +1250,7 @@ ${saved.length?`<div class="sec favg">${saved.map(o=>`<button class="fav" data-a
 }
 function vRestyle(){
   const pins=S.inspo,sel=S.inspoSel;
-  if(!S.results.length&&!S.busy&&!S.moodTried){S.moodTried=true;try{const c=JSON.parse(LS.get('fundusMoodLooks5')||'null');if(c&&c.d===dstr()&&c.r?.length){S.results=c.r.filter(o=>o.ids.every(id=>S.byId.has(id)));S.inspoSel='__mood'}}catch(e){}
+  if(!S.results.length&&!S.busy&&!S.moodTried){S.moodTried=true;try{const c=JSON.parse(LS.get('fundusMoodLooks6')||'null');if(c&&c.d===dstr()&&c.r?.length){S.results=c.r.filter(o=>o.ids.every(id=>S.byId.has(id)));S.inspoSel='__mood'}}catch(e){}
     if(!S.results.length&&S.sample&&canStyle()){S.inspoSel='__mood';setTimeout(generate,60)}}
   const r=S.results,src=r[0]?.src??S.inspoSel;const pin=pins.find(x=>x.id===src);
   return `<div class="sec" id="looks" style="margin-top:14px"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><h2 style="margin:0">${pin?'Nachgestylt':'Dein Moodboard heute'}</h2>${pin?`<button class="chip" data-a="restyle" data-id="__mood">Moodboard</button>`:`<button class="chip" data-a="restyle" data-id="__mood" ${S.busy?'disabled':''}>Neu</button>`}</div>
