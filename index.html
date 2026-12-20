@@ -1041,7 +1041,7 @@ function outfitPrompt(one,avoid,anchor,opt={}){
   return `Du bist eine erfahrene Stylistin. Stelle ${one?'genau 1 Outfit':'3 verschiedene Outfits'} ausschließlich aus dem Kleiderschrank unten zusammen.${one?` Richtung für dieses Outfit: ${one}`:''}${avoid?.length?` Nimm eine andere Kombination als: ${avoid.join(' / ')}.`:''}
 ${anchor?`Dieser Look MUSS dieses Teil enthalten und darum herum gebaut sein: ${anchor.id} (${anchor.name}).\n`:''}${often.length?`Diese Teile hast du zuletzt sehr oft vorgeschlagen, nimm sie nur, wenn es nicht anders geht: ${often.join(', ')}.\n`:''}Nutze die ganze Breite des Kleiderschranks, auch Teile, die selten kombiniert werden. Die Pinterest-Pins geben die Stimmung vor, nicht eine feste Teile-Auswahl.
 Anlass: ${OCCN[S.occ]}. Saison: ${SEASN[S.season]} in Deutschland.${S.vibe?`\nGewünschter Look oder Stimmung: "${S.vibe}". Richte alle drei Outfits danach aus.`:''}
-Profil: Körperform ${b?b[1]+' ('+b[2]+')':'nicht angegeben'}; Größe ${p.height?p.height+' cm':'nicht angegeben'}; Stil ${(p.styles||[]).join(', ')||'offen'}; mag: ${p.likes||'–'}; trägt nie: ${p.avoid||'–'}.
+Profil: Körperform ${b?b[1]+' ('+b[2]+')':'nicht angegeben'}; Größe ${p.height?p.height+' cm':'nicht angegeben'}; Stil ${(p.styles||[]).join(', ')||'offen'}; mag: ${p.likes||'–'}; trägt nie: ${p.avoid||'–'}.${quizTxt()}
 ${moodTxt}${opt.pin?`\nHAUPTVORLAGE für diesen Look ist der angehängte Pinterest-Pin „${opt.pin.title}“: ${opt.pin.vibe||''} Silhouette: ${opt.pin.silhouette||''}. Farben: ${(opt.pin.palette||[]).map(c=>c.n).join(', ')}. Teile: ${(opt.pin.pieces||[]).map(x=>x.desc).join('; ')}. Schau dir das Bild genau an und style den Look so nah wie möglich daran: gleiche Silhouette, Farbstimmung, Layering, Längen und Details. Nimm für jedes Teil im Pin das ähnlichste Teil aus dem Schrank; was fehlt, nennst du in missing.\n`:''}${pin?`Vorlage (bitte so nah wie möglich nachstylen): ${pin.title}. ${pin.vibe} Silhouette: ${pin.silhouette}. Farben: ${(pin.palette||[]).map(c=>c.n).join(', ')}. Teile: ${(pin.pieces||[]).map(x=>x.desc).join('; ')}. Regeln: ${(pin.rules||[]).join('; ')}.`:''}
 Regeln:
 - Nur IDs aus der Liste, jede ID höchstens einmal pro Outfit.
@@ -1310,24 +1310,37 @@ ${pins.length?vRestyle():''}
 
 /* ---------- Shop: Teile finden, die zu deinem Schrank passen ---------- */
 const BASICQ='Basics zum Layern und Kombinieren: weiße Socken, schwarze Feinstrumpfhose, weißes Tanktop, weißes Longsleeve, schlichtes weißes T-Shirt, schwarzer Rollkragenpullover – jeweils ein Teil, gute Qualität';
+const QUIZ=[['aes','Welche Richtungen magst du?',['Skandi-minimal','Vintage & Second Hand','Romantisch & Spitze','Streetwear','Y2K','Preppy','Boho','Avantgarde','Grunge','Elegant & klassisch','Sportlich'],true],
+ ['fit','Welche Passformen trägst du am liebsten?',['Figurbetont','Gerade','Oversize','Cropped','Lang & fließend'],true],
+ ['col','Welche Farben?',['Neutrals','Erdtöne','Schwarz','Pastell','Knallige Akzente','Muster'],true],
+ ['price','Wie viel gibst du pro Teil meist aus?',['bis 30 €','30–80 €','80–150 €','über 150 €'],false],
+ ['no','Was trägst du nie?',['Bauchfrei','Kurze Röcke','Hohe Absätze','Logos','Glitzer','Rüschen','Neon'],true]];
+const quizTxt=()=>{const q=P().quiz||{};const t=QUIZ.filter(([k])=>q[k]?.length).map(([k,l])=>`${{aes:'Stilrichtungen',fit:'Passformen',col:'Farben',price:'Budget pro Teil',no:'Trägt nie'}[k]}: ${[].concat(q[k]).join(', ')}`).join('. ');return t?` Stil-Quiz: ${t}.`:''};
+function quizHtml(){const q=P().quiz||{};const done=QUIZ.filter(([k])=>q[k]?.length).length;
+  return `<div class="sec card" style="display:grid;gap:12px"><h2 style="font-size:22px;margin:0">Stil-Quiz</h2><p class="mute" style="margin:0;font-size:14px">${done}/${QUIZ.length} beantwortet · hilft bei Shop und Looks</p>${QUIZ.map(([k,l,opts,multi])=>`<div style="display:grid;gap:6px"><b style="font-weight:500;font-size:15px">${l}</b><div style="display:flex;flex-wrap:wrap;gap:6px">${opts.map(o=>{const on=[].concat(q[k]||[]).includes(o);return `<button class="chip${on?' on':''}" data-a="quiz" data-k="${k}" data-v="${esc(o)}" data-m="${multi?1:0}" aria-pressed="${on}">${esc(o)}</button>`}).join('')}</div></div>`).join('')}</div>`}
 function shopPrompt(q,focus){
   const p=P();const it=active().slice(0,60).map(i=>`${i.name} (${CATN[i.cat]||i.cat})`).join('; ');
-  const pins=S.inspo.slice(-8).map(x=>`${x.title}: ${x.vibe||''}`).join(' | ');
+  const pins=S.inspo.slice(-12).map(x=>`${x.title}: ${x.vibe||''} Farben: ${(x.palette||[]).map(c=>c.n).join(', ')}. Teile: ${(x.pieces||[]).map(y=>y.desc).join('; ')}`).join(' | ');
   const miss=[...new Set((S.outfits||[]).concat(S.results||[]).flatMap(o=>(o.missing||[]).map(m=>m.item)).filter(Boolean))].slice(0,8).join('; ');
   return `Du bist eine Personal Shopperin mit gutem Geschmack. ${q?`Gesucht: „${q}“.`:focus?`Finde Teile, die besonders gut zu diesem Teil aus ihrem Schrank passen: ${focus.name} (${CATN[focus.cat]||focus.cat}). Keine Teile derselben Kategorie.`:'Finde Teile, die in diesem Kleiderschrank fehlen und am meisten neue Outfits ermöglichen.'}
 Kleiderschrank: ${it||'noch leer'}.
 Inspiration (Pinterest): ${pins||'keine'}.
 Beim Nachstylen fehlte zuletzt: ${miss||'nichts notiert'}.
-Stil: ${(p.styles||[]).join(', ')||'offen'}. Mag: ${p.likes||'-'}. Vermeidet: ${p.avoid||'-'}.${(p.brands||[]).length?` Ihre Lieblingsmarken: ${p.brands.join(', ')}. Schlage bevorzugt Teile dieser Marken vor (etwa die Hälfte), den Rest von Marken mit ähnlichem Stil und Preisniveau.`:''}
+Stil: ${(p.styles||[]).join(', ')||'offen'}. Mag: ${p.likes||'-'}. Vermeidet: ${p.avoid||'-'}.${quizTxt()}${(p.brands||[]).length?` Ihre Lieblingsmarken: ${p.brands.join(', ')}. Schlage bevorzugt Teile dieser Marken vor (etwa die Hälfte), den Rest von Marken mit ähnlichem Stil und Preisniveau.`:''}
 ${(()=>{const t=(S.taste||[]).slice(-40);const ja=t.filter(x=>x.v==='ja').map(x=>`${x.brand} ${x.name}`),nein=t.filter(x=>x.v==='nein').map(x=>`${x.brand} ${x.name}`);return (ja.length?`Diese Vorschläge fand sie gut: ${ja.join('; ')}. `:'')+(nein.length?`Diese fand sie nicht gut, schlage nichts Ähnliches vor: ${nein.join('; ')}.`:'')})()}
-${(()=>{const seen=[...new Set([...allShop(),...(S.wish||[]),...(S.taste||[]),...shopSeen()].map(x=>`${x.brand} ${x.name}`.trim()))].slice(-90);return seen.length?`Diese Produkte wurden ihr schon gezeigt, schlage keines davon und nichts sehr Ähnliches noch einmal vor, sondern ganz andere Teile, Kategorien und Marken: ${seen.join('; ')}.\n`:''})()}Suche im Web nach 6 echten, aktuell erhältlichen Produkten in deutschen oder EU-Onlineshops (gern auch Second Hand wie Vinted oder Vestiaire). Antworte nur mit JSON:
+${(()=>{const seen=[...new Set([...allShop(),...(S.wish||[]),...(S.taste||[]),...shopSeen()].map(x=>`${x.brand} ${x.name}`.trim()))].slice(-90);return seen.length?`Diese Produkte wurden ihr schon gezeigt, schlage keines davon und nichts sehr Ähnliches noch einmal vor, sondern ganz andere Teile, Kategorien und Marken: ${seen.join('; ')}.\n`:''})()}Die angehängten Bilder sind ihre Pinterest-Pins: triff genau diesen Geschmack. Suche im Web nach 8 echten, aktuell erhältlichen Produkten in deutschen oder EU-Onlineshops (gern auch Second Hand wie Vinted oder Vestiaire). Nimm NUR Produkte, deren Produktseite du in den Suchergebnissen tatsächlich gefunden hast, und übernimm deren echte URL; erfinde keine Produkte, Namen oder Links. Lieber weniger Treffer als erfundene. Antworte nur mit JSON:
 {"items":[{"name":"Produktname","brand":"Marke","cat":"top|bottom|kleid|jacke|strumpf|schuhe|tasche|accessoire","price":"z. B. 49 €","shop":"Shopname","url":"https-Link zur Produktseite","img":"direkter https-Link zum Produktbild (jpg/png/webp) vom Shop, sonst leer","why":"ein kurzer Satz, warum es passt und womit aus dem Schrank"}]}`;
 }
 async function shopFind(q,key='q',focus=null,silent=false){
   if(!S.sample){if(!silent)toast('Trag zuerst im Profil deinen Gemini-Schlüssel ein.');return}
   S.shopSec=S.shopSec||{};const title=key==='bas'?'Basics für deine Looks':key==='q'?`Suche: ${q}`:focus?`Passt zu deinem Teil: ${focus.name}`:'Mehr für dich';
   S.shopSec[key]={title,item:focus?.id||'',items:[],busy:true};render();
-  try{let v;for(let t=0;t<3;t++){try{v=await S.sample.json(shopPrompt(q,focus),{webSearch:true,modelTier:'default'});if((v?.items||[]).length)break}catch(e){if(t===2||['budget','bad_key'].includes(e?.code))throw e;await new Promise(r=>setTimeout(r,e?.code==='rate_limited'?6000:1500))}}
+  const pimgs=key==='mix'||key==='bas'?(await Promise.all(S.inspo.slice(-12).sort(()=>Math.random()-.5).slice(0,3).map(x=>x.img?FUNDUS.getBlob(x.img).catch(()=>null):null))).filter(Boolean):[];
+  try{let v;for(let t=0;t<3;t++){try{const r=await S.sample(shopPrompt(q,focus),{webSearch:true,modelTier:'default',...(pimgs.length?{images:pimgs}:{})});const m=String(r.text||'').match(/\{[\s\S]*\}/);v=m?JSON.parse(m[0]):{items:[]};
+        const hosts=new Set((r.sources||[]).flatMap(x=>[x.title,(()=>{try{return new URL(x.url).hostname}catch(e){return''}})()]).map(h=>String(h||'').toLowerCase().replace(/^www\./,'')).filter(h=>h&&!h.includes('vertexaisearch')));
+        const hostOf=u=>{try{return new URL(u).hostname.toLowerCase().replace(/^www\./,'')}catch(e){return''}};
+        v.items=(v.items||[]).filter(x=>/^https:\/\//.test(x?.url||'')&&!/google\.|vertexaisearch/.test(x.url)&&(!hosts.size||[...hosts].some(h=>{const a=hostOf(x.url);return a===h||a.endsWith('.'+h)||h.endsWith('.'+a)||a.split('.').slice(-2).join('.')===h.split('.').slice(-2).join('.')})));
+        if(v.items.length)break}catch(e){if(t===2||['budget','bad_key'].includes(e?.code))throw e;await new Promise(r=>setTimeout(r,e?.code==='rate_limited'?6000:1500))}}
     S.shopSec[key].items=(v.items||[]).filter(x=>x&&x.name).slice(0,8).map(x=>({name:String(x.name).slice(0,80),brand:String(x.brand||'').slice(0,40),cat:CATN[x.cat]?x.cat:'',price:String(x.price||'').slice(0,20),shop:String(x.shop||'').slice(0,30),url:/^https:\/\//.test(x.url||'')?String(x.url):'',img:/^https:\/\//.test(x.img||'')?String(x.img):'',why:String(x.why||'').slice(0,160)}))
       .filter(x=>tasteOf(x)!=='nein');
     const other=new Set(Object.entries(S.shopSec).filter(([k])=>k!==key).flatMap(([,v])=>v.items||[]).map(shopKey));S.shopSec[key].items=S.shopSec[key].items.filter(x=>{const k=shopKey(x);if(other.has(k))return false;other.add(k);return true});
@@ -1396,6 +1409,7 @@ function vProfil(){
   const p=P();const lv=level(p.xp);const have=new Set(p.badges||[]);
   return `
 ${accHtml()}
+${quizHtml()}
 ${brandHtml()}
 ${setHtml()}
 ${active().length?`<div class="sec card" style="display:grid;gap:10px"><h2 style="font-size:22px;margin:0">Ausmisten</h2><p style="margin:0" class="mute">${declCands().length} Teile warten schon lange auf ihren Einsatz.</p><button class="btn ghost sm" data-a="declstart">Runde starten</button></div>`:''}
@@ -1501,6 +1515,7 @@ addEventListener('hashchange',()=>{const v=location.hash.slice(1);if(VIEWS[v]&&v
 
 /* ---------- actions ---------- */
 const A={
+  quiz:t=>{const p=P();const q={...(p.quiz||{})};const k=t.dataset.k,v=t.dataset.v;if(t.dataset.m==='1'){const a=new Set(q[k]||[]);a.has(v)?a.delete(v):a.add(v);q[k]=[...a]}else q[k]=q[k]===v?'':v;p.quiz=q;saveProf(p);S.shopSec={};S.shopInit=false;LS.set('fundusShop2',null);render()},
   brand:t=>toggleBrand(t.dataset.v),
   shopfor:t=>{const q=String(t.dataset.v||'').replace(/\bdamen\b/i,'').trim().slice(0,80);S.shopQ=q;S.shopTab='finden';S.shopFromMiss=true;S.shopQP=shopFind(q,'q');go('shop');S.shopFromMiss=false;setTimeout(()=>window.scrollTo(0,0),50)},
   taste:t=>{const sec=S.shopSec?.[t.dataset.key];const x=sec?.items?.[+t.dataset.k];if(!x)return;const old=(S.taste||[]).find(y=>y.name===x.name&&y.brand===x.brand);const id=old?.id||('t'+uid());col('taste').doc(id).set({id,name:x.name,brand:x.brand,cat:x.cat,v:'nein',at:dstr()});sec.items=sec.items.filter(y=>y!==x);LS.set('fundusShop2',JSON.stringify({d:dstr(),secs:Object.fromEntries(Object.entries(S.shopSec).filter(([k])=>k!=='q'))}));toast('Verstanden, sowas zeige ich dir seltener');render()},
