@@ -1337,7 +1337,7 @@ function vInspo(){
   const dna=Object.values(cnt).sort((a,b)=>b.k-a.k).slice(0,8);
   const words={};for(const x of pins)for(const r of x.pieces||[]){const w=r.desc.split(' ')[0];if(w.length>3)words[w]=(words[w]||0)+1}
   return `
-<div class="sec" style="margin-top:12px;display:flex;justify-content:space-between;align-items:center;gap:12px"><h1 class="vt">Inspiration</h1><div style="display:flex;gap:6px"><label class="btn ghost sm">${IC.camera}Outfit-Check<input type="file" accept="image/*" data-file="check" hidden></label><label class="btn ghost sm">${IC.plus}Pins<input type="file" accept="image/*" multiple data-file="pins" hidden></label></div></div>
+<div class="sec" style="margin-top:12px"><h1 class="vt">Inspiration</h1><div style="display:flex;gap:8px;margin-top:10px"><label class="btn ghost sm" style="white-space:nowrap">${IC.camera}Outfit-Check<input type="file" accept="image/*" data-file="check" hidden></label><label class="btn ghost sm" style="white-space:nowrap">${IC.plus}Pins<input type="file" accept="image/*" multiple data-file="pins" hidden></label></div></div>
 <div id="pprog" class="prog"></div>
 ${pins.length?vRestyle():''}
 <div class="sec">${pins.length?`<div class="masonry">${[...pins].reverse().map(x=>`<button class="pin" data-a="pin" data-id="${esc(x.id)}"><img src="_blob/${esc(x.img)}" alt="" loading="lazy" style="aspect-ratio:${+x.w||3}/${+x.h||4}"><h3>${esc(x.title)}</h3><div class="dots">${(x.palette||[]).map(c=>`<i style="background:${esc(c.hex)}"></i>`).join('')}</div></button>`).join('')}</div>`:`<div class="empty">${S.loaded.inspo?'Noch keine Pins. Dein Moodboard startet hier.':'Wird geladen …'}</div>`}</div>
