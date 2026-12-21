@@ -110,7 +110,7 @@ main{padding:0 16px 132px}
 .sec{margin-top:28px}
 .sec h2{font-size:28px;margin-bottom:12px}
 .row{display:flex;gap:8px;flex-wrap:wrap}
-.hs{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:6px;margin:0 -16px;padding-inline:16px;scrollbar-width:none}
+.hs{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:6px;margin:0 -16px;padding-inline:16px;scroll-padding-inline:16px;scrollbar-width:none}
 .hs::-webkit-scrollbar{display:none}
 .hs>*{flex:none;scroll-snap-align:start}
 .chip{position:relative;min-height:30px;padding:0 11px;border:0;border-radius:999px;background:var(--card);font:400 13px var(--sans);display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
@@ -1286,7 +1286,7 @@ function vRestyle(){
   if(!S.results.length&&!S.busy&&!S.moodTried){S.moodTried=true;try{const c=JSON.parse(LS.get('fundusMoodLooks8')||'null');if(c&&c.d===dstr()&&c.r?.length){S.results=c.r.filter(o=>o.ids.every(id=>S.byId.has(id)));S.inspoSel='__mood'}}catch(e){}
     if(!S.results.length&&S.sample&&canStyle()){S.inspoSel='__mood';setTimeout(generate,60)}}
   const r=S.results,src=r[0]?.src??S.inspoSel;const pin=pins.find(x=>x.id===src);
-  return `<div class="sec" id="looks" style="margin-top:14px"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><h2 style="margin:0">${pin?'Nachgestylt':'Dein Moodboard heute'}</h2>${pin?`<button class="chip" data-a="restyle" data-id="__mood">Moodboard</button>`:`<button class="chip" data-a="restyle" data-id="__mood" ${S.busy?'disabled':''}>Neu</button>`}</div>
+  return `<div class="sec" id="looks" style="margin-top:14px"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><h2 style="margin:0">${pin?'Nachgestylt':'Dein Moodboard heute'}</h2>${pin?`<button class="chip" data-a="restyle" data-id="__mood">Moodboard</button>`:''}</div>
 ${pin?`<div class="srcl"><img src="_blob/${esc(pin.img)}" alt=""><span><small class="mute">nach</small><b>${esc(pin.title)}</b></span></div>`:''}
 <div class="hs" style="margin-top:8px">${occChips()}</div></div>
 ${r.length?`<div class="sec" style="margin-top:10px"><div class="car" id="car">${r.map((o,i)=>slide(o,i,r.length)).join('')}</div>${S.busy===''&&!S.genDone&&r.length<3?'<p class="mute" style="font-size:13px">Weitere Looks laden …</p>':''}</div>`:''}
