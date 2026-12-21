@@ -954,6 +954,33 @@ const OUTFIT_P=list=>`Das Foto zeigt eine Person, die ein Outfit trägt. Erkenne
 box = enges Rechteck nur um dieses Teil, als Anteil 0 bis 1 der Bildbreite und -höhe. match = die ID aus der Liste unten, wenn genau dieses Teil schon im Schrank ist, sonst null. light wie bei Produktfotos: temp von -1 bis 1, gelbes Lampenlicht positiv (typisch 0.4).
 Schrank (id | kategorie | name | farben):
 ${list}`;
+function checkSheet(){const c=S.check;if(!c)return;
+  if(c.busy){openSheet(`<h2 style="font-size:26px;margin:6px 0 12px">Outfit-Check</h2><img src="${c.url}" alt="Dein Outfit" style="width:100%;max-height:52vh;object-fit:contain;border-radius:16px;display:block"><p class="mute" style="margin-top:12px" role="status">Ich schaue mir dein Outfit an …</p>`);return}
+  const o=c.o,nw=(o.ids||[]).filter(id=>!c.worn.includes(id)).map(id=>S.byId.get(id)?.name).filter(Boolean);
+  openSheet(`<h2 style="font-size:26px;margin:6px 0 12px">Outfit-Check</h2><img src="${c.url}" alt="Dein Outfit" style="width:100%;max-height:44vh;object-fit:contain;border-radius:16px;display:block">
+${c.good?`<h4 style="margin:16px 0 4px">Das funktioniert</h4><p style="margin:0">${esc(c.good)}</p>`:''}
+${c.tips.length?`<h4 style="margin:16px 0 4px">So wird es noch besser</h4><ul style="margin:0;padding-left:18px;display:grid;gap:4px">${c.tips.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`:''}
+${o.ids?.length?`<h4 style="margin:18px 0 8px">Optimiert: ${esc(o.title)}</h4>${collage(o.ids,null,o.missing||[],o.pos)}${nw.length?`<p class="mute" style="margin:8px 0 0;font-size:14px">Neu dazu aus deinem Schrank: ${esc(nw.join(', '))}</p>`:''}${o.why?`<p style="margin:8px 0 0">${esc(o.why)}</p>`:''}${missHtml(o.missing||[])}
+<div style="display:grid;gap:8px;margin-top:14px"><button class="btn" data-a="checksave">${c.saved?'Gemerkt ✓':'Optimierten Look merken'}</button></div>`:''}`)}
+async function checkOutfit(file){
+  if(!S.sample){toast('Trag zuerst im Profil deinen Gemini-Schlüssel ein.');return}
+  S.check={busy:true,url:URL.createObjectURL(file),worn:[],tips:[],o:{}};checkSheet();
+  try{const bmp=await loadBmp(file);
+    const list=active().slice(0,160).map(i=>[i.id,i.cat,(i.brand?i.brand+' ':'')+i.name,(i.colors||[]).map(c=>c.n).join('/')].join(' | ')).join('\n')||'(leer)';
+    const p=P();const v=await askJSON(`Du bist eine ehrliche, modebewusste Stylistin. Auf dem Foto trägt sie ihr Outfit von heute. Anlass: ${OCCN[S.occ]}.${OCCRULE[S.occ]?' '+OCCRULE[S.occ]:''} Ihr Stil: ${(p.styles||[]).join(', ')||'offen'}.${quizTxt()}
+Ihr Kleiderschrank (id | Kategorie | Name | Farben):
+${list}
+Aufgabe:
+1. Erkenne, welche Teile aus dem Schrank sie auf dem Foto trägt (worn, nur sichere Treffer).
+2. Sag in 1 bis 2 Sätzen, was an dem Outfit schon gut funktioniert (good).
+3. Gib 2 bis 4 kurze, konkrete Tipps, wie es besser wird: tauschen, ergänzen, anders tragen (reinstecken, Ärmel hochkrempeln, Gürtel, Proportion, Farbe, Schmuck) (tips).
+4. Stelle die optimierte Version zusammen (outfit): behalte, was gut ist, tausche oder ergänze 1 bis 3 Teile aus ihrem Schrank. Fehlt ein Teil, das den Look deutlich besser macht, nenne es in missing.
+Schreibe auf Deutsch, locker und direkt, ohne Floskeln.
+Antworte nur mit JSON: {"worn":["id"],"good":"…","tips":["…"],"outfit":{"title":"2 bis 3 Wörter","ids":["id"],"why":"1 Satz","rules":[],"missing":[{"item":"Teil","short":"1 bis 2 Wörter","cat":"top|bottom|kleid|jacke|strumpf|schuhe|tasche|accessoire","search":"Suchbegriff mit Damen"}]}}`,{images:[await blobOf(toCanvas(bmp,1280),.85)],modelTier:'default'});
+    const worn=(Array.isArray(v.worn)?v.worn:[]).map(String).filter(id=>S.byId.has(id));
+    S.check={...S.check,busy:false,bmp,worn,good:String(v.good||'').slice(0,300),tips:(Array.isArray(v.tips)?v.tips:[]).map(t=>String(t).slice(0,200)).slice(0,4),o:clean(v.outfit||{})};
+    if(S.check.o.ids?.length)noteSug(S.check.o.ids);checkSheet()}
+  catch(e){console.log(e);closeSheet();aiErr(e)||toast('Das hat nicht geklappt. Versuch es nochmal.')}}
 async function processOutfit(file){
   if(needDb())return;if(!S.assets){toast('Fotos speichern geht in dieser Ansicht nicht.');return}
   if(!S.sample||!S.imgAI){toast('Dafür braucht die App die KI-Bilderkennung, die hier gerade nicht verfügbar ist.');return}
@@ -1310,7 +1337,7 @@ function vInspo(){
   const dna=Object.values(cnt).sort((a,b)=>b.k-a.k).slice(0,8);
   const words={};for(const x of pins)for(const r of x.pieces||[]){const w=r.desc.split(' ')[0];if(w.length>3)words[w]=(words[w]||0)+1}
   return `
-<div class="sec" style="margin-top:12px;display:flex;justify-content:space-between;align-items:center;gap:12px"><h1 class="vt">Inspiration</h1><label class="btn ghost sm">${IC.plus}Pins<input type="file" accept="image/*" multiple data-file="pins" hidden></label></div>
+<div class="sec" style="margin-top:12px;display:flex;justify-content:space-between;align-items:center;gap:12px"><h1 class="vt">Inspiration</h1><div style="display:flex;gap:6px"><label class="btn ghost sm">${IC.camera}Outfit-Check<input type="file" accept="image/*" data-file="check" hidden></label><label class="btn ghost sm">${IC.plus}Pins<input type="file" accept="image/*" multiple data-file="pins" hidden></label></div></div>
 <div id="pprog" class="prog"></div>
 ${pins.length?vRestyle():''}
 <div class="sec">${pins.length?`<div class="masonry">${[...pins].reverse().map(x=>`<button class="pin" data-a="pin" data-id="${esc(x.id)}"><img src="_blob/${esc(x.img)}" alt="" loading="lazy" style="aspect-ratio:${+x.w||3}/${+x.h||4}"><h3>${esc(x.title)}</h3><div class="dots">${(x.palette||[]).map(c=>`<i style="background:${esc(c.hex)}"></i>`).join('')}</div></button>`).join('')}</div>`:`<div class="empty">${S.loaded.inspo?'Noch keine Pins. Dein Moodboard startet hier.':'Wird geladen …'}</div>`}</div>
@@ -1503,6 +1530,7 @@ function addSheet(){
 <label class="mi">${IC.camera}<span><b>Foto aufnehmen</b><small>Kleidungsstück fotografieren</small></span><input type="file" accept="image/*" capture="environment" data-file="items" hidden></label>
 <label class="mi">${IC.image}<span><b>Produktbild hochladen</b><small>Aus deinen Fotos, auch mehrere</small></span><input type="file" accept="image/*" multiple data-file="items" hidden></label>
 <label class="mi">${IC.image}<span><b>Inspiration hochladen</b><small>Pinterest-Screenshots zum Nachstylen</small></span><input type="file" accept="image/*" multiple data-file="pins" hidden></label>
+<label class="mi">${IC.camera}<span><b>Outfit-Check</b><small>Foto von deinem Outfit heute, ich optimiere es</small></span><input type="file" accept="image/*" data-file="check" hidden></label>
 <label class="mi">${IC.user}<span><b>Outfitbild hochladen</b><small>Foto von dir im Outfit, ich erkenne die Teile</small></span><input type="file" accept="image/*" data-file="outfit" hidden></label>
 </div>
 <p class="note" style="margin:18px 0 8px">Beste Qualität: In der Fotos-App das Kleidungsstück gedrückt halten, „Kopieren“ wählen und hier einfügen. Das iPhone stellt es frei.</p>
@@ -1588,6 +1616,7 @@ const A={
     const old=o.ids[k];o.ids[k]=pool[0].id;if(o.pos?.[old]){o.pos[pool[0].id]=o.pos[old];delete o.pos[old]}o.swaps--;o.savedId=null;o.worn=false;S.slide=+t.dataset.o;render();
   },
   wear:t=>{const o=S.results[+t.dataset.o];if(o){S.slide=+t.dataset.o;wear(o.ids,o)}},
+  checksave:async()=>{const c=S.check;if(!c||c.saved||needDb())return;await saveOutfit({...c.o,pos:{}});c.saved=true;checkSheet();toast('Unter Favoriten gemerkt')},
   saveo:t=>{const o=S.results[+t.dataset.o];if(o){S.slide=+t.dataset.o;saveOutfit(o).then(render)}},
   chal:async()=>{if(needDb())return;await profReady;const p=structuredClone(P());const t=dstr();const keep=Object.keys(p.done||{}).sort().slice(-10);p.done=Object.fromEntries(keep.map(k=>[k,true]));p.done[t]=true;saveProf(p);await award(todayCh()[2],'Challenge geschafft','chal');render()},
   add:()=>{const inp=document.querySelector('input[data-file=pins]');if(S.view==='inspo'&&inp){inp.click();return}addSheet()},
@@ -1718,6 +1747,7 @@ document.addEventListener('change',e=>{
   if(t.dataset.file==='backup'&&t.files[0]){if(confirm('Sicherung einspielen? Teile mit gleicher Kennung werden überschrieben.'))FUNDUS.importAll(t.files[0]).then(n=>toast(`${n} Einträge eingespielt`)).catch(e=>toast(e?.message||'Einspielen ging nicht.'))}
   if(t.dataset.file==='items')addItems(t.files);
   if(t.dataset.file==='outfit'&&t.files[0])processOutfit(t.files[0]);
+  if(t.dataset.file==='check'&&t.files[0])checkOutfit(t.files[0]);
   if(t.dataset.file==='pins'){const f=[...t.files];if($('#sheet').classList.contains('open'))closeSheet();if(S.view!=='inspo')go('inspo');addPins(f)}
   if(t.dataset.file==='replace'&&t.files[0]){const i=S.byId.get(t.dataset.id);if(i&&!needDb()&&S.assets){const m=$('#cutM');if(m)m.textContent='Wird verarbeitet …';loadBmp(t.files[0]).then(b=>replaceImg(i,b,false)).catch(()=>toast('Das Foto konnte nicht verarbeitet werden.'))}}
   if(t.name==='body'){const b=BODY.find(x=>x[0]===t.value);const d=$('#bodyD');if(d&&b)d.textContent=b[2]}
