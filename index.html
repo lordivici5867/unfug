@@ -428,6 +428,9 @@ const CATS=[['top','Oberteile'],['bottom','Hosen & Röcke'],['strumpf','Strumpfh
 const CATN=Object.fromEntries(CATS);
 const OCC=[['alltag','Alltag'],['business','Business'],['party','Party'],['date','Date'],['hochzeit','Hochzeitsgast'],['reise','Reise'],['sport','Sport']];
 const OCCN=Object.fromEntries(OCC);
+const HEEL=/absatz|heels?\b|pumps|stiletto|slingback|sandalette|mules? mit|plateau-?(pumps|sandal)|kitten/i,CROP=/crop|bauchfrei|bralette|bustier|bandeau|korsett|corsage|tube ?top/i;
+const occBan=i=>(S.occ==='alltag'&&i.cat==='schuhe'&&HEEL.test(`${i.name} ${i.model||''}`))||(S.occ==='business'&&['top','kleid','jacke'].includes(i.cat)&&CROP.test(`${i.name} ${i.model||''}`));
+const OCCRULE={alltag:'Im Alltag trägt sie NIE hohe Schuhe oder Absätze: nur flache Schuhe (Sneaker, Ballerinas, Loafer, flache Boots, Sandalen). Schlage auch in missing keine Absatzschuhe vor.',business:'Bei der Arbeit trägt sie NIE etwas Bauchfreies: keine Crop-Tops, Bralettes oder Bustiers, Oberteile müssen bis über den Hosenbund reichen oder reingesteckt sein.'};
 const OCCSTYLE={party:'Party-Looks dürfen richtig cunty, sexy-selbstbewusst und Y2K sein: Mini, Low-Rise, Korsett- oder Bustier-Top, Neckholder, Mesh, Spitze, Satin, Metallic, Glitzer und Strass, Babydoll, Cargo mit bauchfreiem Top, Netz- oder Glitzerstrumpfhose, Plateau, Kitten Heels oder kniehohe Stiefel, Baguette-Bag, Schmetterlings-Spangen, auffälliger Schmuck. Über-die-Spitze-Getriebenes ist ausdrücklich erwünscht.',
  date:'Date-Looks dürfen verführerisch und ein bisschen frech sein: Spitze, Satin, Slipdress, figurbetont, ein sexy Detail.'};
 const SEAS=[['fruehling','Frühling'],['sommer','Sommer'],['herbst','Herbst'],['winter','Winter']];
@@ -1029,7 +1032,7 @@ async function addPins(files){
 function canStyle(){const a=active();const has=c=>a.some(i=>i.cat===c);return(has('top')&&has('bottom'))||has('kleid')}
 const sugUse=()=>{try{return JSON.parse(LS.get('fundusSugUse')||'{}')}catch(e){return{}}};
 function noteSug(ids){const u=sugUse();for(const id of ids)u[id]=(u[id]||0)+1;for(const k of Object.keys(u))if(!S.byId.has(k))delete u[k];LS.set('fundusSugUse',JSON.stringify(u))}
-function pickAnchors(n){const u=sugUse();let pool=active().filter(i=>['top','bottom','kleid','jacke','strumpf','schuhe'].includes(i.cat));
+function pickAnchors(n){const u=sugUse();let pool=active().filter(i=>!occBan(i)).filter(i=>['top','bottom','kleid','jacke','strumpf','schuhe'].includes(i.cat));
   const w=pool.map(i=>({i,r:(u[i.id]||0)+Math.random()*.9}));w.sort((a,b)=>a.r-b.r);const out=[],cats=new Set();for(const x of w){if(out.length>=n)break;if(cats.has(x.i.cat)&&out.length<pool.length/2)continue;cats.add(x.i.cat);out.push(x.i)}return out}
 function splitPools(n){const u=sugUse();const by={};for(const i of active())(by[i.cat]=by[i.cat]||[]).push(i);const out=Array.from({length:n},()=>[]);
   for(const [c,list] of Object.entries(by)){const l=list.map(i=>({i,r:Math.random()*(1+(u[i.id]||0))})).sort((a,b)=>a.r-b.r).map(x=>x.i);
@@ -1037,14 +1040,14 @@ function splitPools(n){const u=sugUse();const by={};for(const i of active())(by[
   return out}
 function outfitPrompt(one,avoid,anchor,opt={}){
   const p=P();const b=BODY.find(x=>x[0]===p.body);
-  let pool=opt.pool?.length?opt.pool:active();
+  let pool=(opt.pool?.length?opt.pool:active()).filter(i=>!occBan(i));
   pool=pool.slice().sort(()=>Math.random()-.5);if(anchor&&!pool.includes(anchor))pool.unshift(anchor);const use=sugUse();const often=Object.entries(use).sort((a,b)=>b[1]-a[1]).slice(0,6).filter(x=>x[1]>=3).map(x=>x[0]).filter(id=>S.byId.has(id)&&id!==anchor?.id);
   const lines=pool.slice(0,150).map(i=>[i.id,i.cat,(i.brand?i.brand+' ':'')+i.name+(+i.hcm>3?` (Länge ${i.hcm} cm)`:''),(i.colors||[]).map(c=>c.n).join('/'),i.pattern,i.material,(i.style||[]).join('/'),'f'+i.formal,(i.statement?'statement':''),'getragen '+(i.worn||0)+'x',i.last?'zuletzt vor '+daysSince(i.last)+' T':'nie getragen',i.chance?'zweite Chance':''].join(' | ')).join('\n');
   const pin=S.inspo.find(x=>x.id===S.inspoSel);const mood=S.inspoSel==='__mood'&&S.inspo.length;
   const moodTxt=mood?`Moodboard (mehrere Pinterest-Pins, erkenne den gemeinsamen Stil und style 3 unterschiedliche Looks in diesem Stil):\n${S.inspo.slice(-12).map(x=>`- ${x.title}: ${x.vibe||''} Silhouette: ${x.silhouette||''}. Farben: ${(x.palette||[]).map(c=>c.n).join(', ')}. Teile: ${(x.pieces||[]).map(y=>y.desc).join('; ')}`).join('\n')}`:'';
   return `Du bist eine erfahrene Stylistin. Stelle ${one?'genau 1 Outfit':'3 verschiedene Outfits'} ausschließlich aus dem Kleiderschrank unten zusammen.${one?` Richtung für dieses Outfit: ${one}`:''}${avoid?.length?` Nimm eine andere Kombination als: ${avoid.join(' / ')}.`:''}
 ${anchor?`Dieser Look MUSS dieses Teil enthalten und darum herum gebaut sein: ${anchor.id} (${anchor.name}).\n`:''}${opt.extra?`Baue außerdem unbedingt dieses Teil mit ein, es kam bisher kaum vor: ${opt.extra.id} (${opt.extra.name}).\n`:''}${often.length?`Diese Teile hast du zuletzt sehr oft vorgeschlagen, nimm sie nur, wenn es nicht anders geht: ${often.join(', ')}.\n`:''}Nutze die ganze Breite des Kleiderschranks, auch Teile, die selten kombiniert werden. Die Pinterest-Pins geben die Stimmung vor, nicht eine feste Teile-Auswahl.
-Anlass: ${OCCN[S.occ]}.${OCCSTYLE[S.occ]?' '+OCCSTYLE[S.occ]+' (Was sie laut Quiz nie trägt, bleibt trotzdem raus.)':''} Saison: ${SEASN[S.season]} in Deutschland.${S.vibe?`\nGewünschter Look oder Stimmung: "${S.vibe}". Richte alle drei Outfits danach aus.`:''}
+Anlass: ${OCCN[S.occ]}.${OCCRULE[S.occ]?' '+OCCRULE[S.occ]:''}${OCCSTYLE[S.occ]?' '+OCCSTYLE[S.occ]+' (Was sie laut Quiz nie trägt, bleibt trotzdem raus.)':''} Saison: ${SEASN[S.season]} in Deutschland.${S.vibe?`\nGewünschter Look oder Stimmung: "${S.vibe}". Richte alle drei Outfits danach aus.`:''}
 Profil: Körperform ${b?b[1]+' ('+b[2]+')':'nicht angegeben'}; Größe ${p.height?p.height+' cm':'nicht angegeben'}; Stil ${(p.styles||[]).join(', ')||'offen'}; mag: ${p.likes||'–'}; trägt nie: ${p.avoid||'–'}.${quizTxt()}
 ${moodTxt}${opt.pin?`\nHAUPTVORLAGE für diesen Look ist der angehängte Pinterest-Pin „${opt.pin.title}“: ${opt.pin.vibe||''} Silhouette: ${opt.pin.silhouette||''}. Farben: ${(opt.pin.palette||[]).map(c=>c.n).join(', ')}. Teile: ${(opt.pin.pieces||[]).map(x=>x.desc).join('; ')}. Schau dir das Bild genau an und style den Look so nah wie möglich daran: gleiche Silhouette, Farbstimmung, Layering, Längen und Details. Nimm für jedes Teil im Pin das ähnlichste Teil aus dem Schrank; was fehlt, nennst du in missing.\n`:''}${pin?`Vorlage (bitte so nah wie möglich nachstylen): ${pin.title}. ${pin.vibe} Silhouette: ${pin.silhouette}. Farben: ${(pin.palette||[]).map(c=>c.n).join(', ')}. Teile: ${(pin.pieces||[]).map(x=>x.desc).join('; ')}. Regeln: ${(pin.rules||[]).join('; ')}.`:''}
 Regeln:
@@ -1062,10 +1065,10 @@ Kleiderschrank (id | kategorie | name | farben | muster | material | stil | sais
 ${lines}`;
 }
 function clean(o){
-  let ids=[...new Set((Array.isArray(o?.ids)?o.ids:[]).map(String))].filter(id=>S.byId.has(id)&&!S.byId.get(id).status);
+  let ids=[...new Set((Array.isArray(o?.ids)?o.ids:[]).map(String))].filter(id=>S.byId.has(id)&&!S.byId.get(id).status&&!occBan(S.byId.get(id)));
   const lim={strumpf:2,bottom:2,kleid:1,schuhe:1,tasche:1,jacke:2,top:3,accessoire:3},cnt={};
   ids=ids.filter(id=>{const c=S.byId.get(id).cat;cnt[c]=(cnt[c]||0)+1;return cnt[c]<=(lim[c]||1)});
-  return{pos:{},title:String(o?.title||'Dein Look').slice(0,40),ids,why:String(o?.why||'').slice(0,300),rules:pick(o?.rules,RULES),missing:(Array.isArray(o?.missing)?o.missing:[]).slice(0,4).map(m=>({short:String(m?.short||'').slice(0,24),item:String(m?.item||'').slice(0,60),cat:CATN[m?.cat]?m.cat:'accessoire',search:String(m?.search||m?.item||'').slice(0,80)})).filter(m=>m.item),swaps:3};
+  return{pos:{},title:String(o?.title||'Dein Look').slice(0,40),ids,why:String(o?.why||'').slice(0,300),rules:pick(o?.rules,RULES),missing:(Array.isArray(o?.missing)?o.missing:[]).filter(m=>!(S.occ==='alltag'&&HEEL.test(m?.item||''))&&!(S.occ==='business'&&CROP.test(m?.item||''))).slice(0,4).map(m=>({short:String(m?.short||'').slice(0,24),item:String(m?.item||'').slice(0,60),cat:CATN[m?.cat]?m.cat:'accessoire',search:String(m?.search||m?.item||'').slice(0,80)})).filter(m=>m.item),swaps:3};
 }
 function fallback(){
   const a=active().filter(i=>fits(i));const by=c=>a.filter(i=>i.cat===c).sort(()=>Math.random()-.5);
@@ -1084,10 +1087,10 @@ async function generate(){
   tick=setInterval(()=>{m=(m+1)%msgs.length;S.busy=msgs[m];const el=$('#busyT');if(el)el.textContent=msgs[m]+' …'},1100);
   try{
     if(S.sample){const src=S.inspoSel||'';const dirs=['am nächsten an der Vorlage bzw. am klassischsten','lässiger, mit einem überraschenden Teil','mutiger, eher für den Abend'];const seen=new Set();const pools=splitPools(3);const mp0=src==='__mood'?S.inspo.slice(-24).sort(()=>Math.random()-.5).slice(0,3):[];const mp=mp0.length?[0,1,2].map(k=>mp0[k%mp0.length]):[];const pimg=await Promise.all(mp.map(x=>x.img?FUNDUS.getBlob(x.img).catch(()=>null):null));
-      const fa=S.anchorAll&&S.byId.get(S.anchorAll);S.anchorAll=null;const anc=fa?[fa,fa,fa]:src&&src!=='__mood'?[null,...pickAnchors(2)]:pickAnchors(3);const u2=sugUse();const sm=active().filter(i=>['schuhe','tasche','accessoire','strumpf'].includes(i.cat)&&!anc.includes(i)).map(i=>({i,r:(u2[i.id]||0)+Math.random()*.9})).sort((a,b)=>a.r-b.r).map(x=>x.i);const anc2=[0,1,2].map(k=>sm[k]||null);
+      const fa=S.anchorAll&&S.byId.get(S.anchorAll);S.anchorAll=null;const anc=fa?[fa,fa,fa]:src&&src!=='__mood'?[null,...pickAnchors(2)]:pickAnchors(3);const u2=sugUse();const sm=active().filter(i=>!occBan(i)&&['schuhe','tasche','accessoire','strumpf'].includes(i.cat)&&!anc.includes(i)).map(i=>({i,r:(u2[i.id]||0)+Math.random()*.9})).sort((a,b)=>a.r-b.r).map(x=>x.i);const anc2=[0,1,2].map(k=>sm[k]||null);
       anc.forEach((a,k)=>{if(a&&!pools[k].includes(a))pools[k].push(a)});anc2.forEach((a,k)=>{if(a&&!pools[k].includes(a))pools[k].push(a)});
       await Promise.all(dirs.map(async(d,k)=>{await new Promise(r=>setTimeout(r,k*250));try{const v=await askJSON(outfitPrompt(d,null,anc[k],{pool:pools[k],pin:mp[k],extra:anc2[k]}),{modelTier:'default',...(pimg[k]?{images:[pimg[k]]}:{})});const a=anc[k],a2=anc2[k];for(const o of (v.outfits||[]).map(o=>{if(Array.isArray(o?.ids)){if(a2&&!o.ids.includes(a2.id))o.ids=[a2.id,...o.ids];if(a&&!o.ids.includes(a.id))o.ids=[a.id,...o.ids];}return o}).map(clean).filter(o=>o.ids.length>=2)){const key=[...o.ids].sort().join();if(seen.has(key)||S.results.length>=3)continue;seen.add(key);noteSug(o.ids);S.results.push({...o,src});if(S.results.length===1){clearInterval(tick);S.busy=''}render()}}catch(e){if(aiErr(e))throw e;console.log(e)}}));
-      if(src==='__mood'&&S.results.length)LS.set('fundusMoodLooks7',JSON.stringify({d:dstr(),occ:S.occ,r:S.results}))}
+      if(src==='__mood'&&S.results.length)LS.set('fundusMoodLooks8',JSON.stringify({d:dstr(),occ:S.occ,r:S.results}))}
     if(!S.results.length)S.results=fallback();
     if(!S.results.length)toast('Dafür passt gerade nichts – probier eine andere Saison.');
     else{award(5,'Outfits gestylt','styled');if(S.inspoSel)toast('Pin als Vorlage genutzt')}
@@ -1251,7 +1254,7 @@ ${saved.length?`<div class="sec favg">${saved.map(o=>`<button class="fav" data-a
 }
 function vRestyle(){
   const pins=S.inspo,sel=S.inspoSel;
-  if(!S.results.length&&!S.busy&&!S.moodTried){S.moodTried=true;try{const c=JSON.parse(LS.get('fundusMoodLooks7')||'null');if(c&&c.d===dstr()&&c.r?.length){S.results=c.r.filter(o=>o.ids.every(id=>S.byId.has(id)));S.inspoSel='__mood'}}catch(e){}
+  if(!S.results.length&&!S.busy&&!S.moodTried){S.moodTried=true;try{const c=JSON.parse(LS.get('fundusMoodLooks8')||'null');if(c&&c.d===dstr()&&c.r?.length){S.results=c.r.filter(o=>o.ids.every(id=>S.byId.has(id)));S.inspoSel='__mood'}}catch(e){}
     if(!S.results.length&&S.sample&&canStyle()){S.inspoSel='__mood';setTimeout(generate,60)}}
   const r=S.results,src=r[0]?.src??S.inspoSel;const pin=pins.find(x=>x.id===src);
   return `<div class="sec" id="looks" style="margin-top:14px"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><h2 style="margin:0">${pin?'Nachgestylt':'Dein Moodboard heute'}</h2>${pin?`<button class="chip" data-a="restyle" data-id="__mood">Moodboard</button>`:`<button class="chip" data-a="restyle" data-id="__mood" ${S.busy?'disabled':''}>Neu</button>`}</div>
