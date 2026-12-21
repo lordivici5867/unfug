@@ -1120,13 +1120,15 @@ async function saveOutfit(o){
 const GHOST={top:'M8 3.5 3.5 6.2l1.7 4.4 1.8-.8V20.5h10V9.8l1.8.8 1.7-4.4L16 3.5c-.6 1.7-2.2 2.8-4 2.8S8.6 5.2 8 3.5Z',jacke:'M8 3 3.5 5.8 3 20.5h5V9M16 3l4.5 2.8.5 14.7h-5V9M8 3l4 6 4-6M12 9v11.5',bottom:'M7 3h10l1.2 18h-4.4L12 10l-1.8 11H5.8z',strumpf:'M9 3h6v8l1 9h-3l-1-7-1 7H8l1-9z',kleid:'M9 3h6l-1 5 4.5 13h-13L10 8z',schuhe:'M3 16c0-2.5 1-7 3-7l3 3c2 1.2 5 1.2 8 2 2.3.6 4 1.6 4 3.3V18H3z',tasche:'M5 8h14l-1 12H6zM9 8V6a3 3 0 0 1 6 0v2',accessoire:'M12 6a6 6 0 1 0 0 12 6 6 0 1 0 0-12zM12 9v6M9 12h6'};
 const ghostSvg=cat=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${GHOST[cat]||GHOST.accessoire}"/></svg>`;
 const shortName=m=>m.short||(t=>{let x=t,y;do{y=x;x=x.replace(/^(klassische?[nrs]?|schmale?[nrs]?|weiße?[nrs]?|schwarze?[nrs]?|braune?[nrs]?|graue?[nrs]?|beige|goldene?[nrs]?|silberne?[nrs]?|gerippte?[nrs]?|geflochtene?[nrs]?|ovale?[nrs]?|große?[nrs]?|kleine?[nrs]?|feine?[nrs]?|blickdichte?[nrs]?|lange?[nrs]?|kurze?[nrs]?)\s+/i,'')}while(x!==y);return x})(String(m.item||'')).split(/\s+(mit|aus|in|zum|für)\s+/i)[0].split(' ').slice(0,3).join(' ');
+const missHtml=ms=>ms?.length?(o=>`<div class="gap"><h4>Das fehlt dir noch</h4>${o.missing.map(m=>`<div class="miss"><span class="gi">${gMap()[gkey(m)]?`<img src="_blob/${esc(gMap()[gkey(m)])}" alt="" style="width:100%;height:100%;object-fit:contain;filter:grayscale(1);opacity:.55">`:ghostSvg(m.cat)}</span><div><b style="font-weight:500">${esc(m.item)}</b><div class="acts2"><button data-a="have">Hab ich schon</button><button data-a="shopfor" data-v="${esc(m.search||m.item)}">Vorschläge ansehen</button></div></div></div>`).join('')}
+</div>`)({missing:ms}):'';
 const gkey=m=>String(m?.item||'').toLowerCase().replace(/\s+/g,' ').trim();
 const gMap=()=>{try{return JSON.parse(LS.get('fundusGhosts')||'{}')}catch(e){return{}}};
 let ghostRun=false;
 async function ensureGhosts(){
   if(ghostRun||!S.sample||!FUNDUS.hasKey())return;ghostRun=true;
   try{const day=dstr();let st;try{st=JSON.parse(LS.get('fundusGhostDay')||'{}')}catch(e){st={}}if(st.d!==day)st={d:day,n:0};
-    const want=[...new Map((S.results||[]).flatMap(o=>o.missing||[]).filter(m=>m.item).map(m=>[gkey(m),m])).values()].filter(m=>!gMap()[gkey(m)]&&!(S.gFail||=new Set()).has(gkey(m)));
+    const want=[...new Map([...(S.results||[]),...(S.outfits||[])].flatMap(o=>o.missing||[]).filter(m=>m.item).map(m=>[gkey(m),m])).values()].filter(m=>!gMap()[gkey(m)]&&!(S.gFail||=new Set()).has(gkey(m)));
     for(const m of want){if(st.n>=10)break;
       try{const r=await FUNDUS.genImage(null,`Professional online-shop product photo of a single clothing item or accessory: ${m.item} (${CATN[m.cat]||m.cat}). Women's fashion. ${m.cat==='schuhe'?'Show the pair of shoes side by side in a three-quarter front view.':m.cat==='strumpf'?'Show it laid flat, front view; socks as a pair side by side.':m.cat==='accessoire'||m.cat==='tasche'?'Centered front view.':'Laid perfectly flat in a front view, ghost mannequin style, symmetrical, sleeves or legs arranged neatly.'} Simple, realistic, timeless, no logo, no brand. Background: one perfectly uniform flat very light warm grey, exactly #F1F1F0, no shadow, no props, no person, no text.`,'lite');
         st.n++;LS.set('fundusGhostDay',JSON.stringify(st));const im=await createImageBitmap(r.blob);const t=flatBg(im);const tr=trimAlpha(t)||t;const up=await S.assets.upload(await alphaBlob(tr));const g=gMap();g[gkey(m)]=up.id;LS.set('fundusGhosts',JSON.stringify(g));render()}
@@ -1162,7 +1164,7 @@ function vHeute(){
 <div class="hs" style="margin-top:10px">${VIBES.map(v=>`<button class="chip" data-a="vibe" data-v="${esc(v)}">${esc(v)}</button>`).join('')}</div>
 <p class="note">Ich stelle dir dazu Looks aus deinem Schrank zusammen, passend für ${SEASN[S.season]}.</p>
 ${pins.length?`<div class="sec"><div class="sh"><h2>Deine Inspo</h2><button class="link" data-a="go" data-v="inspo">Alle ansehen</button></div><div class="hs">${pins.map(x=>`<button class="pinc" data-a="restyle" data-id="${esc(x.id)}" aria-label="${esc(x.title)} nachstylen"><img src="_blob/${esc(x.img)}" alt="" loading="lazy"><span>Nachstylen</span></button>`).join('')}<button class="pinc" data-a="go" data-v="inspo"><div class="tile" style="width:136px;height:180px;aspect-ratio:auto;color:#555">${IC.plus}</div><b>Neue Pins</b></button></div></div>`:`<div class="sec card"><h3 style="font-size:22px">Dein Moodboard fehlt noch</h3><p class="mute" style="margin:6px 0 12px">Lade Screenshots deiner Pinterest-Pins hoch. Ich style sie dir aus deinem Schrank nach.</p><button class="btn" data-a="go" data-v="inspo">${IC.plus}Pins hochladen</button></div>`}
-${saved.length?`<div class="sec"><h2>Gemerkte Looks</h2><div class="hs">${saved.map(o=>`<button class="mini" data-a="saved" data-id="${esc(o.id)}">${collage(o.ids,null,[],o.pos)}<p>${esc(o.title)}</p></button>`).join('')}</div></div>`:''}
+${saved.length?`<div class="sec"><h2>Gemerkte Looks</h2><div class="hs">${saved.map(o=>`<button class="mini" data-a="saved" data-id="${esc(o.id)}">${collage(o.ids,null,o.missing||[],o.pos)}<p>${esc(o.title)}</p></button>`).join('')}</div></div>`:''}
 ${chance.length?`<div class="sec"><h2>Zweite Chance</h2><div class="hs">${chance.map(i=>`<button class="it" style="width:120px" data-a="item" data-id="${esc(i.id)}"><div class="tile"><img src="_blob/${esc(i.img)}" alt=""></div><b>${esc(i.name)}</b><small>bis ${esc(i.chance.slice(8,10))}.${esc(i.chance.slice(5,7))}.</small></button>`).join('')}</div></div>`:''}
 ${setup?`<div class="sec card slim"><div><h3>${a.length} von 12 Teilen im Schrank</h3><div class="bar" style="margin-top:8px"><i style="width:${Math.min(100,a.length/12*100)}%"></i></div></div><button class="btn sm" data-a="add">${IC.plus}Teile</button></div>`:''}
 <div class="sec card slim"><div><span class="mute" style="font-size:13px">Tages-Challenge · +${ch[2]} XP</span><h3 style="margin-top:2px">${ch[0]}</h3><p class="mute" style="margin:2px 0 0;font-size:14px">${ch[1]}</p></div>${done?'<span class="mute" style="font-size:14px">Erledigt ✓</span>':'<button class="btn ghost sm" data-a="chal">Geschafft</button>'}</div>`;
@@ -1250,7 +1252,7 @@ const dmIds=()=>{const d=dm();return [...new Set(dmSorted(d).filter(k=>dmItems(r
 function vFav(){
   const saved=[...S.outfits].sort((x,y)=>String(y.created).localeCompare(String(x.created)));
   return `<div class="sec" style="margin-top:8px"><h1 class="vt">Favoriten</h1></div>
-${saved.length?`<div class="sec favg">${saved.map(o=>`<button class="fav" data-a="saved" data-id="${esc(o.id)}">${collage(o.ids,null,[],o.pos)}<p>${esc(o.title)}</p></button>`).join('')}</div>`:`<div class="empty sec">Tippe bei einem Look auf das Herz, dann landet er hier.</div>`}`;
+${saved.length?`<div class="sec favg">${saved.map(o=>`<button class="fav" data-a="saved" data-id="${esc(o.id)}">${collage(o.ids,null,o.missing||[],o.pos)}<p>${esc(o.title)}</p></button>`).join('')}</div>`:`<div class="empty sec">Tippe bei einem Look auf das Herz, dann landet er hier.</div>`}`;
 }
 function vRestyle(){
   const pins=S.inspo,sel=S.inspoSel;
@@ -1283,8 +1285,7 @@ ${collage(o.ids,i,o.missing)}
 ${o.why?`<p class="why">${esc(o.why)}</p>`:''}
 ${o.rules.length?`<div class="rules">${o.rules.map(x=>`<span>${esc(x)}</span>`).join('')}</div>`:''}
 <div class="acts"><button class="btn" data-a="wear" data-o="${i}" ${o.worn?'disabled':''}>${o.worn?'Getragen ✓':'Heute getragen · +20 XP'}</button><button class="heart${o.savedId?' on':''}" data-a="saveo" data-o="${i}" aria-label="Look merken">${IC.heart}</button></div>
-${o.missing.length?`<div class="gap"><h4>Das fehlt dir noch</h4>${o.missing.map(m=>`<div class="miss"><span class="gi">${gMap()[gkey(m)]?`<img src="_blob/${esc(gMap()[gkey(m)])}" alt="" style="width:100%;height:100%;object-fit:contain;filter:grayscale(1);opacity:.55">`:ghostSvg(m.cat)}</span><div><b style="font-weight:500">${esc(m.item)}</b><div class="acts2"><button data-a="have">Hab ich schon</button><button data-a="shopfor" data-v="${esc(m.search||m.item)}">Vorschläge ansehen</button></div></div></div>`).join('')}
-</div>`:''}
+${missHtml(o.missing)}
 </div>`;
 }
 
@@ -1510,7 +1511,7 @@ function addSheet(){
 }
 function savedSheet(id){
   const o=S.outfits.find(x=>x.id===id);if(!o)return;
-  openSheet(`${o.photo?`<img src="_blob/${esc(o.photo)}" alt="" style="width:100%;border-radius:16px;margin-top:6px;display:block">`:''}<div style="margin-top:${o.photo?12:6}px">${collage(o.ids,null,[],o.pos)}</div><h2 class="serif" style="font-size:34px;margin-top:12px">${esc(o.title)}</h2>${o.why?`<p>${esc(o.why)}</p>`:''}<p class="mute">${esc(OCCN[o.occ]||'')} · ${esc(SEASN[o.season]||'')}${(o.worn||[]).length?` · ${o.worn.length}× getragen`:''}</p>
+  openSheet(`${o.photo?`<img src="_blob/${esc(o.photo)}" alt="" style="width:100%;border-radius:16px;margin-top:6px;display:block">`:''}<div style="margin-top:${o.photo?12:6}px">${collage(o.ids,null,o.missing||[],o.pos)}</div><h2 class="serif" style="font-size:34px;margin-top:12px">${esc(o.title)}</h2>${o.why?`<p>${esc(o.why)}</p>`:''}${missHtml(o.missing||[])}<p class="mute">${esc(OCCN[o.occ]||'')} · ${esc(SEASN[o.season]||'')}${(o.worn||[]).length?` · ${o.worn.length}× getragen`:''}</p>
 <div style="display:grid;gap:8px;margin-top:14px"><button class="btn" data-a="wearsaved" data-id="${esc(o.id)}">Heute getragen · +20 XP</button><button class="btn ghost" data-a="delsaved" data-id="${esc(o.id)}" style="border-color:var(--line)">Nicht mehr merken</button></div>`);
 }
 function declSheet(){
@@ -1528,7 +1529,7 @@ function renderChrome(){
   $('#streakN').textContent=p.streak||0;$('#lvlN').textContent=lv.i+1;$('#lvlName').textContent=lv.name;$('#ring').style.setProperty('--p',lv.pct.toFixed(3));
   document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===S.view));
 }
-function render(){if(S.results?.some(o=>o.missing?.length))setTimeout(ensureGhosts,400);
+function render(){if(S.results?.some(o=>o.missing?.length)||S.outfits?.some(o=>o.missing?.length))setTimeout(ensureGhosts,400);
   const ae=document.activeElement;
   if(ae&&ae.closest?.('#main')&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName)){renderChrome();return}
   $('#main').className='v-'+S.view;$('#main').innerHTML=(S.status?`<p class="note" style="margin-top:12px">${esc(S.status)}</p>`:'')+VIEWS[S.view]();
@@ -1543,7 +1544,7 @@ addEventListener('hashchange',()=>{const v=location.hash.slice(1);if(VIEWS[v]&&v
 const A={
   quiz:t=>{const p=P();const q={...(p.quiz||{})};const k=t.dataset.k,v=t.dataset.v;if(t.dataset.m==='1'){const a=new Set(q[k]||[]);a.has(v)?a.delete(v):a.add(v);q[k]=[...a]}else q[k]=q[k]===v?'':v;p.quiz=q;saveProf(p);S.shopSec={};S.shopInit=false;LS.set('fundusShop2',null);render()},
   brand:t=>toggleBrand(t.dataset.v),
-  shopfor:t=>{const q=String(t.dataset.v||'').replace(/\bdamen\b/i,'').trim().slice(0,80);S.shopQ=q;S.shopTab='finden';S.shopFromMiss=true;S.shopQP=shopFind(q,'q');go('shop');S.shopFromMiss=false;setTimeout(()=>window.scrollTo(0,0),50)},
+  shopfor:t=>{try{closeSheet()}catch(e){}const q=String(t.dataset.v||'').replace(/\bdamen\b/i,'').trim().slice(0,80);S.shopQ=q;S.shopTab='finden';S.shopFromMiss=true;S.shopQP=shopFind(q,'q');go('shop');S.shopFromMiss=false;setTimeout(()=>window.scrollTo(0,0),50)},
   taste:t=>{const sec=S.shopSec?.[t.dataset.key];const x=sec?.items?.[+t.dataset.k];if(!x)return;const old=(S.taste||[]).find(y=>y.name===x.name&&y.brand===x.brand);const id=old?.id||('t'+uid());col('taste').doc(id).set({id,name:x.name,brand:x.brand,cat:x.cat,v:'nein',at:dstr()});sec.items=sec.items.filter(y=>y!==x);LS.set('fundusShop2',JSON.stringify({d:dstr(),secs:Object.fromEntries(Object.entries(S.shopSec).filter(([k])=>k!=='q'))}));toast('Verstanden, sowas zeige ich dir seltener');render()},
   csync:()=>{FUNDUS.cloud.syncNow();toast('Wird synchronisiert')},
   cout:async()=>{const wipe=confirm('Abmelden. Sollen deine Teile auch von diesem Gerät entfernt werden? (Sie bleiben in der Cloud.)');await FUNDUS.cloud.signOut(wipe);render()},
