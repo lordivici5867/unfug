@@ -165,6 +165,7 @@ main{padding:0 16px 132px}
 @keyframes fade{from{opacity:0}}
 .toast{position:fixed;z-index:60;top:calc(12px + env(safe-area-inset-top));left:50%;transform:translate(-50%,-80px);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:999px;font:500 15px var(--sans);transition:transform .3s;pointer-events:none;max-width:90vw}
 .toast.on{transform:translate(-50%,0)}
+.costp{position:fixed;z-index:61;top:calc(62px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);background:#fff;color:#111;border:1px solid #dededc;padding:6px 14px;border-radius:999px;font:500 14px var(--sans);white-space:nowrap;box-shadow:0 4px 16px rgba(0,0,0,.12);opacity:0;transition:opacity .3s;pointer-events:none}.costp.on{opacity:1}
 .gerr{position:fixed;z-index:65;top:calc(12px + env(safe-area-inset-top));left:12px;right:12px;max-width:480px;margin:0 auto;display:none;gap:10px;padding:16px;border-radius:18px;background:#fff;color:#111;border:1px solid #d9534a;box-shadow:0 12px 40px rgba(0,0,0,.22);font:400 15px/1.4 var(--sans)}
 .gerr.on{display:grid}.gerr b{font-weight:600}.gerr p{margin:0}.gerr small{color:#6b6b69;font-size:13px;overflow-wrap:anywhere}
 .cele{position:fixed;inset:0;z-index:70;display:none;place-items:center;background:var(--ink);color:var(--bg);text-align:center;padding:24px}
@@ -177,6 +178,7 @@ main{padding:0 16px 132px}
 <div class="sheet" id="sheet" role="dialog" aria-modal="true"><div class="bg" data-a="close"></div><div class="pane"><div class="grab"></div><button class="x" data-a="close" aria-label="Schließen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button><div id="sheetBody"></div></div></div>
 <div class="toast" id="toast" role="status"></div>
 <div class="gerr" id="gerr" role="alert"></div>
+<div class="costp" id="costp" role="status"></div>
 <div class="cele" id="cele"><div><p class="mute" id="celeK" style="font:500 15px var(--sans);font-style:normal;margin:0 0 12px;color:inherit;opacity:.7"></p><h2 id="celeT"></h2><p id="celeS"></p><button class="btn" data-a="celeOff">Weiter</button></div></div>
 </div>
 
@@ -524,6 +526,20 @@ async function askJSON(prompt,opts={}){
   }
   const r=await S.sample(prompt,o);const m=String(r?.text||'').match(/\{[\s\S]*\}/);
   if(!m)throw{code:'parse'};return JSON.parse(m[0]);
+}
+// Kosten: Preis vorher am Knopf, echter Verbrauch danach als kurze Anzeige
+const ct=u=>{const c=u*100;return c<.1?'unter 0,1 Cent':c<10?c.toFixed(1).replace('.',',').replace(',0','')+' Cent':c<100?Math.round(c)+' Cent':u.toFixed(2).replace('.',',')+' $'};
+const imgCt=t=>'ca. '+Math.round(FUNDUS.PRICE_IMG[t]*100)+' Cent';
+const sumDay=o=>Object.values(o||{}).reduce((a,b)=>a+b,0);
+const today=()=>sumDay(FUNDUS.spendLog()[new Date().toLocaleDateString('sv')]);
+let cpSum=0,cpT1,cpT2,spentRun=0;
+addEventListener('fundus-cost',e=>{spentRun+=e.detail.usd;cpSum+=e.detail.usd;clearTimeout(cpT1);cpT1=setTimeout(()=>{const el=$('#costp');el.textContent=`Hat ${ct(cpSum)} gekostet · heute ${ct(today())}`;cpSum=0;el.classList.add('on');clearTimeout(cpT2);cpT2=setTimeout(()=>el.classList.remove('on'),4500)},1200)});
+const styCt=()=>S.sample&&!S.busy?`<p class="note" style="margin:6px 0 0">${LS.get('fundusStyCost')?'Styling kostete zuletzt '+ct(+LS.get('fundusStyCost')):'Styling kostet Gemini-Guthaben, meist wenige Cent'}</p>`:'';
+function costHtml(){
+  const l=FUNDUS.spendLog(),ds=Object.keys(l).sort(),mo=new Date().toLocaleDateString('sv').slice(0,7),k={bild:0,text:0,suche:0};
+  for(const d of ds)if(d.startsWith(mo))for(const x in k)k[x]+=l[d][x]||0;
+  const row=(a,b)=>`<div style="display:flex;justify-content:space-between;gap:12px;font-size:15px"><span>${a}</span><b style="font-weight:500">${b}</b></div>`,z=v=>v?ct(v):'0 Cent';
+  return `<h3 style="font-size:17px;margin:16px 0 6px">Kosten</h3><div style="display:grid;gap:6px">${row('Heute',z(today()))}${row('Dieser Monat',z(k.bild+k.text+k.suche))}${row('· Bilder',z(k.bild))}${row('· Styling und Erkennung',z(k.text))}${row('· Websuche',z(k.suche))}</div><p class="note">${ds.length?`Gezählt seit ${ds[0].split('-').reverse().join('.')} auf diesem Gerät, in US-Cent.`:'Gezählt wird ab jetzt auf diesem Gerät, in US-Cent.'} Berechnet aus Googles Preisen. Verbindlich ist nur die Abrechnung in Google AI Studio.</p>`;
 }
 // Gemini-Fehler: bleibt stehen, bis man ihn schließt
 const GERR={
@@ -950,7 +966,7 @@ function reviewSheet(){
 <div id="revTile" class="rvimg">${S.genBusy===id?waitHtml('_blob/'+(i.orig||i.img),'Produktbild wird erzeugt','g'):S.rotBusy?waitHtml('_blob/'+i.img,'Wird gedreht'):`<button class="rvswap" data-a="rvflip" aria-label="Mit deinem Foto vergleichen"><img src="_blob/${esc(S.rvOrig&&i.orig?i.orig:i.img)}" alt="${esc(i.name)}">${i.orig?`<small>${S.rvOrig?'Dein Foto':'Tippen: dein Foto'}</small>`:''}</button>`}</div>
 <div class="rvrow"><select id="rv-cat" aria-label="Kategorie">${CATS.map(([k,n])=>`<option value="${k}" ${i.cat===k?'selected':''}>${n}</option>`).join('')}</select><button class="chip" data-a="rot" data-id="${esc(id)}" data-deg="-90" aria-label="Nach links drehen">${IC.rotL}</button><button class="chip" data-a="rot" data-id="${esc(id)}" data-deg="90" aria-label="Nach rechts drehen">${IC.rotR}</button></div>
 ${gem?`<input id="rv-hint" class="inp" placeholder="Was stimmt nicht? (optional)">
-<div class="rvrow"><button class="chip" data-a="regen" data-id="${esc(id)}" ${busy}>Nochmal</button><button class="chip" data-a="regenpro" data-id="${esc(id)}" ${busy}>In Pro</button><button class="chip" data-a="useorig" data-id="${esc(id)}" ${busy}>Nur freistellen</button></div>`:''}
+<div class="rvrow"><button class="chip" data-a="regen" data-id="${esc(id)}" ${busy}>Nochmal · ${imgCt(pickTier(curItem(id)))}</button><button class="chip" data-a="regenpro" data-id="${esc(id)}" ${busy}>In Pro · ${imgCt('pro')}</button><button class="chip" data-a="useorig" data-id="${esc(id)}" ${busy}>Nur freistellen</button></div>`:''}
 ${gem&&i.others?.length?`<div class="rvrow"><span class="mute" style="font-size:13px">Stattdessen:</span>${i.others.map((o,k)=>`<button class="chip" data-a="other" data-id="${esc(id)}" data-k="${k}" ${busy}>${esc(o.name)}</button>`).join('')}</div>`:''}
 <div class="rvbtns"><button class="btn ghost sm" data-a="revedit" data-id="${esc(id)}">Bearbeiten</button><button class="btn" data-a="revok" data-id="${esc(id)}" ${busy}>${S.revI<S.review.length-1?'Passt, weiter':'Passt'}</button></div></div>`);
   S.inReview=true;
@@ -1129,7 +1145,7 @@ async function generate(){
   if(S.busy)return;
   if(!canStyle()){toast('Füg zuerst ein Oberteil und eine Hose oder ein Kleid hinzu.');return}
   const msgs=['Schrank sichten','Farben abstimmen','Proportionen prüfen',`${SEASN[S.season]} checken`,'Looks stylen'];let m=0;
-  S.busy=msgs[0];S.styErr=null;S.results=[];S.slide=0;S.genDone=false;render();
+  S.busy=msgs[0];spentRun=0;S.styErr=null;S.results=[];S.slide=0;S.genDone=false;render();
   tick=setInterval(()=>{m=(m+1)%msgs.length;S.busy=msgs[m];const el=$('#busyT');if(el)el.textContent=msgs[m]+' …'},1100);
   try{
     if(S.sample){const src=S.inspoSel||'';const dirs=['am nächsten an der Vorlage bzw. am klassischsten','lässiger, mit einem überraschenden Teil','mutiger, eher für den Abend'];const seen=new Set();const pools=splitPools(3);const mp0=src==='__mood'?S.inspo.slice(-24).sort(()=>Math.random()-.5).slice(0,3):[];const mp=mp0.length?[0,1,2].map(k=>mp0[k%mp0.length]):[];const pimg=await Promise.all(mp.map(x=>x.img?FUNDUS.getBlob(x.img).catch(()=>null):null));
@@ -1141,6 +1157,7 @@ async function generate(){
     if(!S.results.length)toast('Dafür passt gerade nichts – probier eine andere Saison.');
     else{award(5,'Outfits gestylt','styled');if(S.inspoSel)toast('Pin als Vorlage genutzt')}
   }catch(e){if(!aiErr(e))toast('Das hat nicht geklappt. Nochmal versuchen?');S.results=fallback()}
+  if(spentRun)LS.set('fundusStyCost',String(spentRun));
   clearInterval(tick);S.busy='';S.genDone=true;render();
 }
 
@@ -1307,7 +1324,7 @@ function vRestyle(){
   const r=S.results,src=r[0]?.src??S.inspoSel;const pin=pins.find(x=>x.id===src);
   return `<div class="sec" id="looks" style="margin-top:14px"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><h2 style="margin:0">${pin?'Nachgestylt':'Dein Moodboard heute'}</h2>${pin?`<button class="chip" data-a="restyle" data-id="__mood">Moodboard</button>`:''}</div>
 ${pin?`<div class="srcl"><img src="_blob/${esc(pin.img)}" alt=""><span><small class="mute">nach</small><b>${esc(pin.title)}</b></span></div>`:''}
-<div class="hs" style="margin-top:8px">${occChips()}</div></div>
+<div class="hs" style="margin-top:8px">${occChips()}</div>${styCt()}</div>
 ${r.length?`<div class="sec" style="margin-top:10px"><div class="car" id="car">${r.map((o,i)=>slide(o,i,r.length)).join('')}</div>${S.busy===''&&!S.genDone&&r.length<3?'<p class="mute" style="font-size:13px">Weitere Looks laden …</p>':''}</div>`:''}
 ${S.busy&&!r.length?`<div class="sec"><div class="stage skel"></div><p class="mute">${esc(S.busy)} …</p></div>`:''}`;
 }
@@ -1319,7 +1336,7 @@ function vStyle(){
 <div style="margin-top:14px"><span class="lab">Saison</span><div class="hs" style="margin-top:8px">${SEAS.map(([k,n])=>`<button class="chip${S.season===k?' on':''}" data-a="season" data-v="${k}">${n}${k===nowSeason()?' <small>jetzt</small>':''}</button>`).join('')}</div></div>
 ${pins.length?`<div style="margin-top:14px"><span class="lab">Vorlage aus deiner Inspo</span><div class="hs" style="margin-top:8px"><button class="thumbpick${!S.inspoSel?' on':''}" data-a="pinsel" data-id="">Ohne Vorlage</button>${pins.map(x=>`<button class="thumbpick${S.inspoSel===x.id?' on':''}" data-a="pinsel" data-id="${esc(x.id)}" aria-label="${esc(x.title)}"><img src="_blob/${esc(x.img)}" alt=""></button>`).join('')}</div></div>`:''}
 </div></details>
-<div class="sec" style="margin-top:18px"><button class="btn" data-a="gen" ${S.busy?'disabled':''}>${S.busy?'Ich style …':r.length?'Neu stylen':'Outfits stylen'}</button>${!canStyle()&&S.loaded.items?'<p class="note">Dafür brauche ich mindestens ein Oberteil und eine Hose oder ein Kleid.</p>':''}</div>
+<div class="sec" style="margin-top:18px"><button class="btn" data-a="gen" ${S.busy?'disabled':''}>${S.busy?'Ich style …':r.length?'Neu stylen':'Outfits stylen'}</button>${styCt()}${!canStyle()&&S.loaded.items?'<p class="note">Dafür brauche ich mindestens ein Oberteil und eine Hose oder ein Kleid.</p>':''}</div>
 ${S.busy?`<div class="sec"><div class="stage skel"></div><p class="ctl" style="display:block"><span id="busyT" class="serif" style="font-size:26px">${esc(S.busy)} …</span></p></div>`:''}
 ${r.length?`<div class="sec"><div class="car" id="car">${r.map((o,i)=>slide(o,i,r.length)).join('')}</div></div>`:''}`;
 }
@@ -1467,9 +1484,9 @@ function setHtml(){
   const has=window.FUNDUS?.hasKey(),t=LS.get(TIER_KEY)||'auto',c=FUNDUS.costSoFar();
   const tb=(v,l)=>`<button class="chip${t===v?' on':''}" data-a="tier" data-v="${v}" aria-pressed="${t===v}">${l}</button>`;
   return `<div class="sec card" style="margin-top:12px"><h2>Gemini</h2>
-${has?`<p class="note">Schlüssel ist auf diesem Gerät gespeichert. ${c.n?`Bisher ${c.n} Produktbilder, ca. ${c.usd.toFixed(2).replace('.',',')} $.`:''}</p><div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn sm" data-a="imgtest">Produktbild testen</button><button class="btn ghost sm" data-a="delkey">Schlüssel entfernen</button></div><p class="note" id="imgtestR">${LS.get('fundusLastErr')?'Letzter Fehler: '+esc(LS.get('fundusLastErr')):''}</p>`
+${has?`<p class="note">Schlüssel ist auf diesem Gerät gespeichert. ${c.n?`Bisher ${c.n} Produktbilder, ca. ${c.usd.toFixed(2).replace('.',',')} $ (nur Bilder).`:''}</p><div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn sm" data-a="imgtest">Produktbild testen</button><button class="btn ghost sm" data-a="delkey">Schlüssel entfernen</button></div><p class="note" id="imgtestR">${LS.get('fundusLastErr')?'Letzter Fehler: '+esc(LS.get('fundusLastErr')):''}</p>`
 :`<p class="note">Deinen Schlüssel bekommst du in Google AI Studio. Er bleibt nur auf diesem Gerät.</p><div class="field"><label for="gk">API-Schlüssel</label><input id="gk" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="AIza…"></div><button class="btn sm" data-a="savekey">Speichern und testen</button>`}
-<h3 style="font-size:17px;margin:16px 0 6px">Produktbilder</h3><div class="hs" role="group" aria-label="Qualität">${tb('auto','Automatisch')}${tb('lite','Immer günstig')}${tb('pro','Immer Pro')}</div>
+${costHtml()}<h3 style="font-size:17px;margin:16px 0 6px">Produktbilder</h3><div class="hs" role="group" aria-label="Qualität">${tb('auto','Automatisch')}${tb('lite','Immer günstig')}${tb('pro','Immer Pro')}</div>
 <p class="note">Automatisch: schlichte Teile mit Lite (ca. 3 Cent), Muster und Spitze mit Pro (ca. 13 Cent).</p>
 <h3 style="font-size:17px;margin:16px 0 6px">Sicherung</h3><p class="note">Dein Schrank liegt nur auf diesem iPhone. Sichere ihn ab und zu, zum Beispiel in iCloud Drive.${LS.get('fundusLastBackup')?` Letzte Sicherung: ${LS.get('fundusLastBackup').split('-').reverse().join('.')}`:''}</p>
 <div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn ghost sm" data-a="backup">Sicherung speichern</button><label class="btn ghost sm">Sicherung einspielen<input type="file" accept="application/json,.json" data-file="backup" hidden></label></div></div>`;
@@ -1510,7 +1527,7 @@ const tipsHtml=()=>`<ul class="tips" style="margin-top:10px"><li><b>Tageslicht s
 function itemSheet(id){
   const i=S.byId.get(id);if(!i)return;S.inReview=false;
   openSheet(`${S.rotBusy?`<div style="max-width:280px;margin:6px auto 0">${waitHtml('_blob/'+i.img,'Wird gedreht')}</div>`:`<div class="tile" style="max-width:280px;margin:6px auto 0"><img src="_blob/${esc(i.img)}" alt=""></div>`}
-<div class="rvrow" style="justify-content:center;margin-top:10px">${i.orig&&window.FUNDUS?.hasKey()?`<button class="chip" data-a="regen" data-id="${esc(i.id)}" ${S.genBusy?'disabled':''}>Neues Produktbild</button><button class="chip" data-a="useorig" data-id="${esc(i.id)}" ${S.genBusy?'disabled':''}>Nur freistellen</button>`:i.orig||!i.cut?`<button class="chip" data-a="recut" data-id="${esc(i.id)}">${i.cut?'Neu freistellen':'Freistellen und optimieren'}</button>`:`<label class="chip">Neu freistellen<input type="file" accept="image/*" data-file="replace" data-id="${esc(i.id)}" hidden></label>`}<label class="chip">Foto ersetzen<input type="file" accept="image/*" data-file="replace" data-id="${esc(i.id)}" hidden></label></div><p class="note" id="cutM" style="text-align:center"></p>
+<div class="rvrow" style="justify-content:center;margin-top:10px">${i.orig&&window.FUNDUS?.hasKey()?`<button class="chip" data-a="regen" data-id="${esc(i.id)}" ${S.genBusy?'disabled':''}>Neues Produktbild · ${imgCt(pickTier(i))}</button><button class="chip" data-a="useorig" data-id="${esc(i.id)}" ${S.genBusy?'disabled':''}>Nur freistellen</button>`:i.orig||!i.cut?`<button class="chip" data-a="recut" data-id="${esc(i.id)}">${i.cut?'Neu freistellen':'Freistellen und optimieren'}</button>`:`<label class="chip">Neu freistellen<input type="file" accept="image/*" data-file="replace" data-id="${esc(i.id)}" hidden></label>`}<label class="chip">Foto ersetzen<input type="file" accept="image/*" data-file="replace" data-id="${esc(i.id)}" hidden></label></div><p class="note" id="cutM" style="text-align:center"></p>
 <div class="rvrow" style="justify-content:center;margin:8px 0 12px"><button class="chip" data-a="rot" data-id="${esc(i.id)}" data-deg="-90" aria-label="Nach links drehen">${IC.rotL}</button><button class="chip" data-a="rot" data-id="${esc(i.id)}" data-deg="180" aria-label="Auf den Kopf drehen">180°</button><button class="chip" data-a="rot" data-id="${esc(i.id)}" data-deg="90" aria-label="Nach rechts drehen">${IC.rotR}</button></div>
 <div class="paste" contenteditable="true" spellcheck="false" role="textbox" aria-label="Bild einfügen" data-paste="${esc(i.id)}">Bild einfügen: hier tippen, dann „Einfügen“</div>
 ${i.cut?`<details class="adj cln card" style="padding:4px 16px 14px;margin-top:4px" data-id="${esc(i.id)}"><summary>Bodenreste und Störendes entfernen</summary><div class="row" style="margin:2px 0 8px"><button class="chip${S.clnMode!=='piece'?' on':''}" data-a="clnmode" data-v="wand">Farbfläche</button><button class="chip${S.clnMode==='piece'?' on':''}" data-a="clnmode" data-v="piece">Ganzes Stück</button></div><p class="mute" style="margin:0 0 6px;font-size:14px">Tippe auf Bodenreste oder alles, was nicht zum Teil gehört.</p><canvas id="clnC" aria-label="Bild zum Antippen" style="touch-action:manipulation;cursor:crosshair"></canvas><div class="row" style="margin-top:10px"><button class="btn ghost sm" data-a="clnundo">Rückgängig</button><button class="btn sm" data-a="clnsave" data-id="${esc(i.id)}">Übernehmen</button></div></details>`:''}
@@ -1547,14 +1564,15 @@ ${(x.rules||[]).length?`<div class="rules">${x.rules.map(r=>`<span>${esc(r)}</sp
 <div class="gap"><h4>Schlüsselteile</h4><ul>${(x.pieces||[]).map(pc=>{const h=a.some(i=>i.cat===pc.cat);return `<li><span>${esc(pc.desc)}<br><small class="mute">${h?'Ähnliche Kategorie im Schrank':'Fehlt dir vielleicht'}</small></span>${h?'':searchLinks(pc.desc+' Damen')}</li>`}).join('')}</ul></div>
 <div style="display:grid;gap:8px;margin-top:16px"><button class="btn" data-a="restyle" data-id="${esc(x.id)}">Aus meinem Schrank nachstylen</button><button class="btn ghost" data-a="delpin" data-id="${esc(x.id)}" style="border-color:var(--line)">Pin löschen</button></div>`);
 }
+const itemCt=()=>{if(!FUNDUS.hasKey())return'';const t=LS.get(TIER_KEY)||'auto';return` · ca. ${t==='auto'?'3 bis 14':t==='pro'?'14':'4'} Cent pro Teil`};
 function addSheet(){
   openSheet(`<h2 style="font-size:26px;margin:6px 0 14px">Hinzufügen</h2>
 <div class="menu">
-<label class="mi">${IC.camera}<span><b>Foto aufnehmen</b><small>Kleidungsstück fotografieren</small></span><input type="file" accept="image/*" capture="environment" data-file="items" hidden></label>
-<label class="mi">${IC.image}<span><b>Produktbild hochladen</b><small>Aus deinen Fotos, auch mehrere</small></span><input type="file" accept="image/*" multiple data-file="items" hidden></label>
-<label class="mi">${IC.image}<span><b>Inspiration hochladen</b><small>Pinterest-Screenshots zum Nachstylen</small></span><input type="file" accept="image/*" multiple data-file="pins" hidden></label>
-<label class="mi">${IC.camera}<span><b>Outfit-Check</b><small>Foto von deinem Outfit heute, ich optimiere es</small></span><input type="file" accept="image/*" data-file="check" hidden></label>
-<label class="mi">${IC.user}<span><b>Outfitbild hochladen</b><small>Foto von dir im Outfit, ich erkenne die Teile</small></span><input type="file" accept="image/*" data-file="outfit" hidden></label>
+<label class="mi">${IC.camera}<span><b>Foto aufnehmen</b><small>Kleidungsstück fotografieren${itemCt()}</small></span><input type="file" accept="image/*" capture="environment" data-file="items" hidden></label>
+<label class="mi">${IC.image}<span><b>Produktbild hochladen</b><small>Aus deinen Fotos, auch mehrere${itemCt()}</small></span><input type="file" accept="image/*" multiple data-file="items" hidden></label>
+<label class="mi">${IC.image}<span><b>Inspiration hochladen</b><small>Pinterest-Screenshots zum Nachstylen${S.sample?' · wenige Cent':''}</small></span><input type="file" accept="image/*" multiple data-file="pins" hidden></label>
+<label class="mi">${IC.camera}<span><b>Outfit-Check</b><small>Foto von deinem Outfit heute, ich optimiere es${S.sample?' · wenige Cent':''}</small></span><input type="file" accept="image/*" data-file="check" hidden></label>
+<label class="mi">${IC.user}<span><b>Outfitbild hochladen</b><small>Foto von dir im Outfit, ich erkenne die Teile${S.sample?' · kostet Guthaben':''}</small></span><input type="file" accept="image/*" data-file="outfit" hidden></label>
 </div>
 <p class="note" style="margin:18px 0 8px">Beste Qualität: In der Fotos-App das Kleidungsstück gedrückt halten, „Kopieren“ wählen und hier einfügen. Das iPhone stellt es frei.</p>
 <div class="paste" contenteditable="true" spellcheck="false" role="textbox" aria-label="Freigestelltes Teil einfügen" data-paste="new">Freigestelltes Teil einfügen: hier tippen, dann „Einfügen“</div>
@@ -1678,7 +1696,7 @@ const A={
   dmact:t=>{const d=dm();d.act=d.act||{};d.act[t.dataset.g]=t.dataset.v;render()},
   dmpose:async t=>{const d=dm(),k=t.dataset.v;d.pose=d.pose||{};const cur=S.byId.get(d.sel[k])||dmItems(rcat(k))[0];
     if(cur&&!cur.imgPose&&!S.sample){toast('Trag zuerst im Profil deinen Gemini-Schlüssel ein.');return}
-    if(cur&&!cur.imgPose){if(S.posing)return;S.posing=true;t.classList.add('busy');toast('Ärmel werden angewinkelt …');try{await poseItem(cur);d.pose[k]=true}catch(e){console.log(e);gemErr(e)}S.posing=false;render();return}
+    if(cur&&!cur.imgPose){if(S.posing)return;S.posing=true;t.classList.add('busy');toast(`Ärmel werden angewinkelt … (${imgCt(LS.get(TIER_KEY)==='pro'?'pro':'lite')})`);try{await poseItem(cur);d.pose[k]=true}catch(e){console.log(e);gemErr(e)}S.posing=false;render();return}
     d.pose[k]=!d.pose[k];render()},
   dmopen:t=>{const d=dm(),k=t.dataset.v;d.open=d.open||{};d.open[k]=!d.open[k];render()},
   dmover:t=>{const d=dm(),k=t.dataset.v;d.over=d.over||{};d.over[k]=!ovr(d,k);render()},

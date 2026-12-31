@@ -105,6 +105,7 @@
       const tc = /gemini-3/.test(m) ? { thinkingLevel: 'low' } : /2\.5-flash(?!-lite)/.test(m) ? { thinkingBudget: 0 } : null;
       let j; if (tc && !noThink[m]) { try { j = await call(`${API}/models/${m}:generateContent`, { ...body, generationConfig: { ...(body.generationConfig || {}), thinkingConfig: tc } }, opts.signal) } catch (e) { if (!/think/i.test(e?.message || '')) throw e; noThink[m] = true } }
       if (!j) j = await call(`${API}/models/${m}:generateContent`, body, opts.signal);
+      spend(opts.search ? 'suche' : 'text', m, j);
       const t = textOf(j); if (!t) throw err('empty', 'Leere Antwort');
       const sources = (j?.candidates?.[0]?.groundingMetadata?.groundingChunks || []).map(c => c.web).filter(w => w?.uri).map(w => ({ url: w.uri, title: w.title || w.uri }));
       return { text: t, sources };
@@ -127,10 +128,21 @@
         if (e?.code !== 'no_model' && e?.code !== 'api') throw e; via = 'interactions';
         j = await call(`${API}/interactions`, { model: m, input: data ? [{ type: 'text', text: prompt }, { type: 'image', mime_type: mime, data }] : [{ type: 'text', text: prompt }], response_format: { type: 'image', mime_type: 'image/png', aspect_ratio: opts.aspect || '3:4' } }, opts.signal);
       }
-      const f = findImage(j); if (!f) { const why = textOf(j) || j?.candidates?.[0]?.finishReason || 'kein Bild'; throw err('no_image', 'Gemini hat kein Bild geliefert: ' + String(why).slice(0, 160)) }
+      const f = findImage(j); spend('bild', m, j, !!f); if (!f) { const why = textOf(j) || j?.candidates?.[0]?.finishReason || 'kein Bild'; throw err('no_image', 'Gemini hat kein Bild geliefert: ' + String(why).slice(0, 160)) }
       addCost(m); return { blob: fromB64(f.data, f.type), model: m, via };
     });
   }
+  // Textpreise in $ je 1 Mio. Tokens [Eingabe, Ausgabe inkl. Nachdenken]. 3.6/3.8 Flash kosten ab 1.1.2027 das Doppelte.
+  const RATE = m => { const f = Date.now() >= Date.UTC(2027, 0, 1) ? 2 : 1; return { 'gemini-3.8-flash': [.75 * f, 3.75 * f], 'gemini-3.6-flash': [.75 * f, 3.75 * f], 'gemini-3-flash-preview': [.5, 3], 'gemini-2.5-flash': [.3, 2.5], 'gemini-3.5-flash-lite': [.3, 2.5], 'gemini-3.1-flash-lite': [.25, 1.5], 'gemini-2.5-flash-lite': [.1, .4], 'gemini-3.1-flash-lite-image': [.25, 1.5], 'gemini-3.1-flash-image': [.5, 3], 'gemini-3-pro-image': [2, 12] }[m] || [1.5, 7.5] };
+  // Jede bezahlte Anfrage je Tag und Art mitschreiben und der App melden
+  function spend(kind, m, j, img) {
+    const u = j?.usageMetadata || {}, [i, o] = RATE(m), inT = (u.promptTokenCount || 0) + (u.toolUsePromptTokenCount || 0);
+    const usd = inT * i / 1e6 + (img ? PRICE[m] || 0.067 : ((u.candidatesTokenCount || 0) + (u.thoughtsTokenCount || 0)) * o / 1e6);
+    if (!usd) return;
+    try { const l = JSON.parse(localStorage.getItem('fundusSpend') || '{}'), d = new Date().toLocaleDateString('sv'); (l[d] = l[d] || {})[kind] = (l[d][kind] || 0) + usd; localStorage.setItem('fundusSpend', JSON.stringify(l)) } catch (e) {}
+    try { dispatchEvent(new CustomEvent('fundus-cost', { detail: { usd, kind } })) } catch (e) {}
+  }
+  const spendLog = () => { try { return JSON.parse(localStorage.getItem('fundusSpend') || '{}') } catch (e) { return {} } };
   function addCost(m) { try { const c = JSON.parse(localStorage.getItem('fundusCost') || '{}'); c[m] = (c[m] || 0) + 1; localStorage.setItem('fundusCost', JSON.stringify(c)) } catch (e) {} }
   const costSoFar = () => { try { const c = JSON.parse(localStorage.getItem('fundusCost') || '{}'); let n = 0, usd = 0; for (const [m, k] of Object.entries(c)) { n += k; usd += k * (PRICE[m] || 0.067) } return { n, usd } } catch (e) { return { n: 0, usd: 0 } } };
   async function testKey() { const r = await genText('Antworte nur mit dem Wort OK.', { modelTier: 'quick' }); return /ok/i.test(r.text) }
@@ -245,6 +257,6 @@
     syncNow: () => cuser ? pull(false) : null
   };
   const user = { id: async () => 'ich', profile: async () => null };
-  window.FUNDUS = { cloud, genImage, genText, testKey, costSoFar, exportAll, importAll, hasKey: () => !!KEY(), setKey: k => { try { k ? localStorage.setItem('fundusGeminiKey', k.trim()) : localStorage.removeItem('fundusGeminiKey') } catch (e) {} }, getBlob: async id => { let b = await assetsApi.get(id); if (!b && cuser && sb) { try { const { data } = await sb.storage.from('blobs').download(cuser.id + '/' + id); if (data) { b = data; await tx('blobs', 'readwrite', s => s.put(data, id)) } } catch (e) {} } return b }, PRICE };
+  window.FUNDUS = { cloud, genImage, genText, testKey, costSoFar, spendLog, PRICE_IMG: { lite: PRICE['gemini-3.1-flash-lite-image'], pro: PRICE['gemini-3-pro-image'] }, exportAll, importAll, hasKey: () => !!KEY(), setKey: k => { try { k ? localStorage.setItem('fundusGeminiKey', k.trim()) : localStorage.removeItem('fundusGeminiKey') } catch (e) {} }, getBlob: async id => { let b = await assetsApi.get(id); if (!b && cuser && sb) { try { const { data } = await sb.storage.from('blobs').download(cuser.id + '/' + id); if (data) { b = data; await tx('blobs', 'readwrite', s => s.put(data, id)) } } catch (e) {} } return b }, PRICE };
   window.claude = { use: async name => { await swReady; if (name === 'db') return dbApi; if (name === 'assets') return assetsApi; if (name === 'user') return user; if (name === 'sample') return KEY() ? sample : null; return null } };
 })();
