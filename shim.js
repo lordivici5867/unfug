@@ -56,17 +56,42 @@
   const b64 = blob => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1]); r.onerror = rej; r.readAsDataURL(blob) });
   const fromB64 = (data, type) => { const s = atob(data); const b = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) b[i] = s.charCodeAt(i); return new Blob([b], { type: type || 'image/png' }) };
   const err = (code, message, extra) => Object.assign(new Error(message), { code, message, ...extra });
+  const TIMEOUT = 120000;
+  // Fehler von Gemini in klare Gruppen einteilen, damit die App sie verständlich anzeigen kann
+  function classify(status, m) {
+    if (/api.?key/i.test(m) && /not valid|invalid|expired|not found|leaked/i.test(m)) return 'bad_key';
+    if (/location is not supported/i.test(m)) return 'region';
+    if (/prepay|credits? (are|is|balance)|depleted|insufficient (funds|balance)/i.test(m)) return 'budget'; // kommt nicht immer als 429
+    if (status === 429) return /per ?minute/i.test(m) && !/limit: 0\b/.test(m) ? 'rate_limited' : /spend|billing|quota|credit/i.test(m) ? 'budget' : 'rate_limited';
+    if (status === 402) return 'budget';
+    if (status === 401 || status === 403) return 'bad_key';
+    if (status >= 500) return 'busy';
+    if (status === 404 || (status === 400 && /model|not found|not supported|unknown/i.test(m))) return 'no_model';
+    return 'api';
+  }
   async function call(url, body, signal) {
     const key = KEY(); if (!key) throw err('not_granted', 'Kein Gemini-Schlüssel hinterlegt');
-    let r; try { r = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': key }, body: JSON.stringify(body), signal }) } catch (e) { if (e?.name === 'AbortError') throw e; throw err('network', 'Keine Verbindung zu Gemini') }
-    let j = null; try { j = await r.json() } catch (e) {}
-    if (!r.ok) { const m = j?.error?.message || ('HTTP ' + r.status); if (r.status === 429) throw err(/spend|billing|quota|credit/i.test(m) ? 'budget' : 'rate_limited', m); if (r.status === 401 || r.status === 403) throw err('bad_key', m); if (r.status === 404 || (r.status === 400 && /model|not found|not supported|unknown/i.test(m))) throw err('no_model', m); throw err('api', m) }
-    return j;
+    const ac = new AbortController(); let late = false; const stop = () => ac.abort();
+    if (signal?.aborted) stop(); signal?.addEventListener('abort', stop);
+    const timer = setTimeout(() => { late = true; stop() }, TIMEOUT);
+    try {
+      let r, txt;
+      try { r = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': key }, body: JSON.stringify(body), signal: ac.signal }); txt = await r.text() }
+      catch (e) { if (late) throw err('timeout', 'Keine Antwort nach ' + TIMEOUT / 1000 + ' Sekunden'); if (signal?.aborted) throw e; throw err('network', 'Keine Verbindung zu Gemini') }
+      let j = null; try { j = JSON.parse(txt) } catch (e) {}
+      if (!r.ok) { const m = j?.error?.message || ('HTTP ' + r.status); throw err(classify(r.status, m), m, { status: r.status }) }
+      return j;
+    } finally { clearTimeout(timer); signal?.removeEventListener('abort', stop) }
   }
+  // Nächstes Modell versuchen, wenn eines fehlt, überlastet oder sein Kontingent leer ist
+  const NEXT = ['no_model', 'busy', 'rate_limited', 'budget'];
   async function withModels(group, list, fn) {
-    const order = working[group] ? [working[group], ...list.filter(m => m !== working[group])] : list; let last;
-    for (const m of order) { try { const v = await fn(m); working[group] = m; return v } catch (e) { last = e; if (e?.code !== 'no_model') throw e } }
-    throw last || err('no_model', 'Kein passendes Modell gefunden');
+    const order = working[group] ? [working[group], ...list.filter(m => m !== working[group])] : list; let first, temp = false;
+    for (const m of order) {
+      try { const v = await fn(m); if (!temp) working[group] = m; return v }
+      catch (e) { if (!first || first.code === 'no_model') first = e; if (!NEXT.includes(e?.code)) throw e; if (e.code !== 'no_model') temp = true }
+    }
+    throw first || err('no_model', 'Kein passendes Modell gefunden');
   }
   const textOf = j => (j?.candidates?.[0]?.content?.parts || []).map(p => p.text || '').join('');
   const noThink = {};

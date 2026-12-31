@@ -165,6 +165,8 @@ main{padding:0 16px 132px}
 @keyframes fade{from{opacity:0}}
 .toast{position:fixed;z-index:60;top:calc(12px + env(safe-area-inset-top));left:50%;transform:translate(-50%,-80px);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:999px;font:500 15px var(--sans);transition:transform .3s;pointer-events:none;max-width:90vw}
 .toast.on{transform:translate(-50%,0)}
+.gerr{position:fixed;z-index:65;top:calc(12px + env(safe-area-inset-top));left:12px;right:12px;max-width:480px;margin:0 auto;display:none;gap:10px;padding:16px;border-radius:18px;background:#fff;color:#111;border:1px solid #d9534a;box-shadow:0 12px 40px rgba(0,0,0,.22);font:400 15px/1.4 var(--sans)}
+.gerr.on{display:grid}.gerr b{font-weight:600}.gerr p{margin:0}.gerr small{color:#6b6b69;font-size:13px;overflow-wrap:anywhere}
 .cele{position:fixed;inset:0;z-index:70;display:none;place-items:center;background:var(--ink);color:var(--bg);text-align:center;padding:24px}
 .cele.on{display:grid;animation:fade .3s}
 .cele h2{font-size:clamp(44px,14vw,72px);letter-spacing:-.04em;animation:pop .6s cubic-bezier(.2,1.4,.4,1)}
@@ -174,6 +176,7 @@ main{padding:0 16px 132px}
 </style>
 <div class="sheet" id="sheet" role="dialog" aria-modal="true"><div class="bg" data-a="close"></div><div class="pane"><div class="grab"></div><button class="x" data-a="close" aria-label="Schließen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button><div id="sheetBody"></div></div></div>
 <div class="toast" id="toast" role="status"></div>
+<div class="gerr" id="gerr" role="alert"></div>
 <div class="cele" id="cele"><div><p class="mute" id="celeK" style="font:500 15px var(--sans);font-style:normal;margin:0 0 12px;color:inherit;opacity:.7"></p><h2 id="celeT"></h2><p id="celeS"></p><button class="btn" data-a="celeOff">Weiter</button></div></div>
 </div>
 
@@ -522,10 +525,30 @@ async function askJSON(prompt,opts={}){
   const r=await S.sample(prompt,o);const m=String(r?.text||'').match(/\{[\s\S]*\}/);
   if(!m)throw{code:'parse'};return JSON.parse(m[0]);
 }
+// Gemini-Fehler: bleibt stehen, bis man ihn schließt
+const GERR={
+  not_granted:['Kein Gemini-Schlüssel gefunden','Trag ihn im Profil ein. Safari und die App auf dem Homescreen speichern ihn getrennt.',1],
+  bad_key:['Gemini lehnt deinen Schlüssel ab','Prüf ihn im Profil oder erstell in Google AI Studio einen neuen.',1],
+  budget:['Gemini-Kontingent oder Guthaben aufgebraucht','Lade es in Google AI Studio unter aistudio.google.com/billing auf und versuch es dann nochmal.'],
+  rate_limited:['Zu viele Anfragen an Gemini','Warte eine Minute und versuch es dann nochmal.'],
+  busy:['Gemini ist gerade überlastet','Das liegt an Google. Versuch es in ein paar Minuten nochmal.'],
+  timeout:['Gemini antwortet nicht','Versuch es nochmal und lass die App dabei geöffnet.'],
+  network:['Gemini ist nicht erreichbar','Prüf deine Internetverbindung und lass die App dabei geöffnet.'],
+  region:['Gemini ist hier nicht verfügbar','Google erlaubt die Nutzung an diesem Standort nicht. Ein VPN kann das auslösen.'],
+  no_model:['Das Gemini-Modell ist nicht verfügbar','Google hat es für deinen Schlüssel nicht freigegeben oder umbenannt.'],
+  no_image:['Gemini hat kein Bild geliefert','Versuch es nochmal oder nimm ein anderes Foto.'],
+  api:['Gemini hat einen Fehler gemeldet','Versuch es nochmal.'],
+  empty:['Gemini hat leer geantwortet','Versuch es nochmal.']};
+function gemErr(e,note=''){
+  const g=GERR[e?.code]||['Das Gemini-Bild konnte nicht verarbeitet werden','Versuch es nochmal.'],msg=String(e?.message||e||'').slice(0,300);
+  LS.set('fundusLastErr',new Date().toLocaleString('de-DE')+' · '+String(e?.code||'')+' · '+msg);
+  const el=$('#gerr');el.innerHTML=`<b>${g[0]}</b><p>${g[1]}${note?' '+esc(note):''}</p>${msg&&e?.code!=='not_granted'?`<small>${esc(msg)}</small>`:''}<div class="row" style="gap:8px">${g[2]?'<button class="btn sm" data-a="gerrprof">Zum Profil</button>':''}<button class="btn ghost sm" data-a="gerrx">Schließen</button></div>`;
+  el.classList.add('on');$('#toast').classList.remove('on');
+}
 function aiErr(e){
-  if(e?.code==='not_granted'){S.sample=null;toast('KI wurde nicht freigegeben.');return true}
-  if(e?.code==='rate_limited'){toast('Kurz Pause – zu viele Anfragen. Gleich nochmal.');return true}
-  return false;
+  if(e?.code==='not_granted')S.sample=null;
+  if(!GERR[e?.code])return false;
+  gemErr(e);return true;
 }
 const ITEM_P=`Du bist Stylistin und analysierst das Foto eines einzelnen Kleidungsstücks für eine digitale Garderobe. Antworte nur mit JSON in genau dieser Form:
 {"name":"kurzer deutscher Name, z. B. Schwarzer Wollmantel","brand":"Marke, nur wenn auf Etikett, Logo oder Aufdruck lesbar, sonst leer","hcm":60,"others":[{"cat":"bottom","name":"Weite graue Hose"}],"cat":"top|bottom|kleid|jacke|strumpf|schuhe|tasche|accessoire","colors":[{"n":"Farbname deutsch","hex":"#rrggbb"}],"pattern":"uni|streifen|kariert|floral|print|andere","material":"geschätzt, z. B. Wolle","style":["max. 4 Stilwörter"],"seasons":["fruehling","sommer","herbst","winter"],"occ":["alltag","business","party","date","hochzeit","reise","sport"],"formal":3,"statement":false,"box":{"x":0.1,"y":0.1,"w":0.8,"h":0.8},"up":"oben","tilt":0,"outline":[[0.3,0.1],[0.7,0.1],[0.8,0.9],[0.2,0.9]],"light":{"bg":"neutral|farbig","temp":0,"exposure":0}}
@@ -808,13 +831,16 @@ function flatBg(src){
   const pd=Math.round(Math.max(w,h)*.02);x0=Math.max(0,x0-pd);y0=Math.max(0,y0-pd);x1=Math.min(w-1,x1+pd);y1=Math.min(h-1,y1+pd);
   const o=document.createElement('canvas');o.width=x1-x0+1;o.height=y1-y0+1;o.getContext('2d').drawImage(c,x0,y0,o.width,o.height,0,0,o.width,o.height);return o;
 }
-async function makeProduct(bmp,info,cat,onp,hint='',tier='',cutOnly=false){
-  if(window.FUNDUS?.hasKey()){
+async function makeProduct(bmp,info,cat,onp,hint='',tier='',cutOnly=false,strict=false){
+  // strict: bei Fehlern nichts ersetzen, sondern den Fehler weitergeben
+  if(!window.FUNDUS?.hasKey()){const e={code:'not_granted'};if(strict)throw e;gemErr(e,'Ich habe das Foto nur freigestellt.')}
+  else{
     tier=tier||pickTier(info);
     try{
       onp?.(tier==='pro'?'Produktbild wird erzeugt (Pro) …':'Produktbild wird erzeugt …');
       const src=await blobOf(toCanvas(bmp,1536),.9);
       const g=await FUNDUS.genImage(src,cutOnly?cutPrompt(info):productPrompt(cat,info,hint),tier);
+      if(tier==='pro'&&!/pro/.test(g.model))toast('Pro war nicht verfügbar, Bild mit Standardmodell');
       onp?.('Wird freigestellt …');
       const im=await createImageBitmap(g.blob);
       const hx=(info?.colors?.[0]?.hex||'').replace('#','');const lum=hx.length===6?(.299*parseInt(hx.slice(0,2),16)+.587*parseInt(hx.slice(2,4),16)+.114*parseInt(hx.slice(4,6),16)):0;
@@ -823,14 +849,7 @@ async function makeProduct(bmp,info,cat,onp,hint='',tier='',cutOnly=false){
       if(c){const t=trim(keepMain(c,cat));const sc=document.createElement('canvas');sc.width=sc.height=64;const sg=sc.getContext('2d');if(t)sg.drawImage(t,0,0,64,64);const ad=sg.getImageData(0,0,64,64).data;let on=0;for(let i=3;i<ad.length;i+=4)if(ad[i]>128)on++;c=t&&on>64*64*.18&&t.width*t.height>im.width*im.height*.12?t:null;if(c&&HOLECATS.includes(cat))fixHoles(c);if(c)return{blob:await alphaBlob(c),w:c.width,h:c.height,cut:true,gen:g.model}}
       {const t=flatBg(im);if(HOLECATS.includes(cat))fixHoles(t);return{blob:await alphaBlob(t),w:t.width,h:t.height,cut:true,gen:g.model}}
 
-    }catch(e){console.log('gemini',e);
-      LS.set('fundusLastErr',new Date().toLocaleString('de-DE')+' · '+String(e?.code||'')+' · '+String(e?.message||e).slice(0,300));
-      if(e?.code==='budget')toast('Dein Gemini-Guthaben ist aufgebraucht. Ich stelle stattdessen nur frei.');
-      else if(e?.code==='bad_key')toast('Der Gemini-Schlüssel funktioniert nicht. Bitte im Profil prüfen.');
-      else if(e?.code==='rate_limited')toast('Gemini braucht kurz Pause. Ich stelle stattdessen nur frei.');
-      else toast('Gemini-Fehler: '+String(e?.message||e).slice(0,140));
-      LS.set('fundusLastErr',new Date().toLocaleString('de-DE')+' · '+String(e?.code||'')+' · '+String(e?.message||e).slice(0,300));
-    }
+    }catch(e){console.log('gemini',e);if(strict)throw e;gemErr(e,'Ich habe das Foto nur freigestellt. Das Produktbild kannst du später neu erzeugen.')}
   }
   return processPhoto(bmp,info,onp,cat);
 }
@@ -861,11 +880,11 @@ async function regenItem(id,mode){
   S.genBusy=id;const back=()=>S.inReview?reviewSheet():itemSheet(id);back();
   try{
     const bmp=await origBmp(i);const say=t=>{const el=$('#pstepg');if(el)el.textContent=t.replace(' …','')};
-    const ph=mode==='orig'?await (async()=>{if(S.sample){try{say('Wird freigestellt …');return await geminiCut(bmp,i,i.cat)}catch(e){console.log('maske',e)}}return processPhoto(bmp,await aiOrient(bmp),say,i.cat)})():await makeProduct(bmp,i,i.cat,say,hint,mode==='pro'?'pro':'');
+    const ph=mode==='orig'?await (async()=>{if(S.sample){try{say('Wird freigestellt …');return await geminiCut(bmp,i,i.cat)}catch(e){console.log('maske',e);if(e?.code!=='empty')aiErr(e)}}return processPhoto(bmp,await aiOrient(bmp),say,i.cat)})():await makeProduct(bmp,i,i.cat,say,hint,mode==='pro'?'pro':'',false,true);
     const up=await S.assets.upload(ph.blob);const old=i.img;const patch={img:up.id,cut:ph.cut,gen:ph.gen||''};
     await col('items').doc(i.id).update(patch);if(S.revObj[id])S.revObj[id]={...S.revObj[id],...patch};
-    if(old)S.assets.delete(old).catch(()=>{});toast(mode==='orig'?'Freigestellt':'Neues Produktbild');
-  }catch(e){console.log(e);toast('Das hat nicht geklappt.')}
+    if(old)S.assets.delete(old).catch(()=>{});toast(mode==='orig'?'Freigestellt':mode==='pro'&&!/pro/.test(ph.gen||'')?'Pro war nicht verfügbar, Bild mit Standardmodell':'Neues Produktbild');
+  }catch(e){console.log(e);if(mode==='orig')toast('Das hat nicht geklappt.');else gemErr(e,'Dein bisheriges Bild bleibt.')}
   S.genBusy=null;back();
 }
 function hasAlpha(src){try{const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(src,0,0,64,64);const d=g.getImageData(0,0,64,64).data;let n=0;for(let i=3;i<d.length;i+=4)if(d[i]<20)n++;return n>64*64*.08}catch(e){return false}}
@@ -905,7 +924,7 @@ async function addItems(files){
     try{
       setStep(j,'Foto wird geladen');
       const bmp=await loadBmp(j.f);let info={};
-      if(S.sample&&S.imgAI){setStep(j,'KI erkennt das Teil');try{info=await askJSON(ITEM_P,{images:[await blobOf(toCanvas(bmp,768),.8)]})}catch(e){if(aiErr(e)&&e.code==='rate_limited'){S.pending=S.pending.filter(x=>!jobs.includes(x)||done.includes(x));break}}}
+      if(S.sample&&S.imgAI){setStep(j,'KI erkennt das Teil');try{info=await askJSON(ITEM_P,{images:[await blobOf(toCanvas(bmp,768),.8)]})}catch(e){console.log('erkennen',e);aiErr(e)}}
       const cat=CATN[info.cat]?info.cat:'top';
       const ph=await makeProduct(bmp,info,cat,m=>setStep(j,m.replace(' …','')));
       setStep(j,'Wird gespeichert');
@@ -1110,15 +1129,15 @@ async function generate(){
   if(S.busy)return;
   if(!canStyle()){toast('Füg zuerst ein Oberteil und eine Hose oder ein Kleid hinzu.');return}
   const msgs=['Schrank sichten','Farben abstimmen','Proportionen prüfen',`${SEASN[S.season]} checken`,'Looks stylen'];let m=0;
-  S.busy=msgs[0];S.results=[];S.slide=0;S.genDone=false;render();
+  S.busy=msgs[0];S.styErr=null;S.results=[];S.slide=0;S.genDone=false;render();
   tick=setInterval(()=>{m=(m+1)%msgs.length;S.busy=msgs[m];const el=$('#busyT');if(el)el.textContent=msgs[m]+' …'},1100);
   try{
     if(S.sample){const src=S.inspoSel||'';const dirs=['am nächsten an der Vorlage bzw. am klassischsten','lässiger, mit einem überraschenden Teil','mutiger, eher für den Abend'];const seen=new Set();const pools=splitPools(3);const mp0=src==='__mood'?S.inspo.slice(-24).sort(()=>Math.random()-.5).slice(0,3):[];const mp=mp0.length?[0,1,2].map(k=>mp0[k%mp0.length]):[];const pimg=await Promise.all(mp.map(x=>x.img?FUNDUS.getBlob(x.img).catch(()=>null):null));
       const fa=S.anchorAll&&S.byId.get(S.anchorAll);S.anchorAll=null;const anc=fa?[fa,fa,fa]:src&&src!=='__mood'?[null,...pickAnchors(2)]:pickAnchors(3);const u2=sugUse();const sm=active().filter(i=>!occBan(i)&&['schuhe','tasche','accessoire','strumpf'].includes(i.cat)&&!anc.includes(i)).map(i=>({i,r:(u2[i.id]||0)+Math.random()*.9})).sort((a,b)=>a.r-b.r).map(x=>x.i);const anc2=[0,1,2].map(k=>sm[k]||null);
       anc.forEach((a,k)=>{if(a&&!pools[k].includes(a))pools[k].push(a)});anc2.forEach((a,k)=>{if(a&&!pools[k].includes(a))pools[k].push(a)});
-      await Promise.all(dirs.map(async(d,k)=>{await new Promise(r=>setTimeout(r,k*250));try{const v=await askJSON(outfitPrompt(d,null,anc[k],{pool:pools[k],pin:mp[k],extra:anc2[k]}),{modelTier:'default',...(pimg[k]?{images:[pimg[k]]}:{})});const a=anc[k],a2=anc2[k];for(const o of (v.outfits||[]).map(o=>{if(Array.isArray(o?.ids)){if(a2&&!o.ids.includes(a2.id))o.ids=[a2.id,...o.ids];if(a&&!o.ids.includes(a.id))o.ids=[a.id,...o.ids];}return o}).map(clean).filter(o=>o.ids.length>=2)){const key=[...o.ids].sort().join();if(seen.has(key)||S.results.length>=3)continue;seen.add(key);noteSug(o.ids);S.results.push({...o,src});if(S.results.length===1){clearInterval(tick);S.busy=''}render()}}catch(e){if(aiErr(e))throw e;console.log(e)}}));
+      await Promise.all(dirs.map(async(d,k)=>{await new Promise(r=>setTimeout(r,k*250));try{const v=await askJSON(outfitPrompt(d,null,anc[k],{pool:pools[k],pin:mp[k],extra:anc2[k]}),{modelTier:'default',...(pimg[k]?{images:[pimg[k]]}:{})});const a=anc[k],a2=anc2[k];for(const o of (v.outfits||[]).map(o=>{if(Array.isArray(o?.ids)){if(a2&&!o.ids.includes(a2.id))o.ids=[a2.id,...o.ids];if(a&&!o.ids.includes(a.id))o.ids=[a.id,...o.ids];}return o}).map(clean).filter(o=>o.ids.length>=2)){const key=[...o.ids].sort().join();if(seen.has(key)||S.results.length>=3)continue;seen.add(key);noteSug(o.ids);S.results.push({...o,src});if(S.results.length===1){clearInterval(tick);S.busy=''}render()}}catch(e){if(['not_granted','rate_limited'].includes(e?.code))throw e;S.styErr=e;console.log(e)}}));
       if(src==='__mood'&&S.results.length)LS.set('fundusMoodLooks8',JSON.stringify({d:dstr(),occ:S.occ,r:S.results}))}
-    if(!S.results.length)S.results=fallback();
+    if(!S.results.length){if(S.styErr)aiErr(S.styErr);S.results=fallback()}
     if(!S.results.length)toast('Dafür passt gerade nichts – probier eine andere Saison.');
     else{award(5,'Outfits gestylt','styled');if(S.inspoSel)toast('Pin als Vorlage genutzt')}
   }catch(e){if(!aiErr(e))toast('Das hat nicht geklappt. Nochmal versuchen?');S.results=fallback()}
@@ -1383,7 +1402,10 @@ ${(()=>{const t=(S.taste||[]).slice(-40);const ja=t.filter(x=>x.v==='ja').map(x=
 ${(()=>{const seen=[...new Set([...allShop(),...(S.wish||[]),...(S.taste||[]),...shopSeen()].map(x=>`${x.brand} ${x.name}`.trim()))].slice(-90);return seen.length?`Diese Produkte wurden ihr schon gezeigt, schlage keines davon und nichts sehr Ähnliches noch einmal vor, sondern ganz andere Teile, Kategorien und Marken: ${seen.join('; ')}.\n`:''})()}Die angehängten Bilder sind ihre Pinterest-Pins: triff genau diesen Geschmack. Suche im Web nach 8 echten, aktuell erhältlichen Produkten in deutschen oder EU-Onlineshops (gern auch Second Hand wie Vinted oder Vestiaire). Nimm NUR Produkte, deren Produktseite du in den Suchergebnissen tatsächlich gefunden hast, und übernimm deren echte URL; erfinde keine Produkte, Namen oder Links. Lieber weniger Treffer als erfundene. Antworte nur mit JSON:
 {"items":[{"name":"Produktname","brand":"Marke","cat":"top|bottom|kleid|jacke|strumpf|schuhe|tasche|accessoire","price":"z. B. 49 €","shop":"Shopname","url":"https-Link zur Produktseite","img":"direkter https-Link zum Produktbild (jpg/png/webp) vom Shop, sonst leer","why":"ein kurzer Satz, warum es passt und womit aus dem Schrank"}]}`;
 }
+// Shop pausiert: keine KI-Suchen, kostet kein Gemini-Guthaben. Zum Einschalten auf true setzen.
+const SHOP_ON=false;
 async function shopFind(q,key='q',focus=null,silent=false){
+  if(!SHOP_ON)return;
   if(!S.sample){if(!silent)toast('Trag zuerst im Profil deinen Gemini-Schlüssel ein.');return}
   S.shopSec=S.shopSec||{};const title=/^p\d$/.test(key)?`Aus deinem Pin: ${(S.inspo.find(x=>x.id===S.shopPin?.[key])?.title||'').slice(0,30)}`:xrowT(key)||(key==='bas'?'Basics für deine Looks':key==='q'?`Suche: ${q}`:focus?`Passt zu deinem Teil: ${focus.name}`:'Mehr für dich');
   S.shopSec[key]={title,item:focus?.id||'',items:[],busy:true};render();
@@ -1413,6 +1435,7 @@ ${wish?'':`<button class="pno" data-a="taste" data-v="nein" data-key="${esc(key)
 <b>${esc(x.brand||x.shop||'')}</b><span class="mute">${esc(x.price||'')}</span></div>`;
 }
 function vShop(){
+  if(!SHOP_ON){const w=S.wish||[];return `<div class="sec card" style="margin-top:12px"><h2 style="font-size:22px;margin:0 0 6px">Shop ist pausiert</h2><p class="mute" style="margin:0">Es laufen keine Suchen, dadurch wird kein Gemini-Guthaben verbraucht.</p></div>${w.length?`<div class="sec"><h2>Wunschliste</h2><div class="pgrid">${w.map((x,k)=>shopCard(x,'wish',k,true)).join('')}</div></div>`:''}`}
   const w=S.wish||[];const tab=S.shopTab||'finden';S.shopSec=S.shopSec||{};
   if(!S.shopInit){S.shopInit=true;try{const c=JSON.parse(LS.get('fundusShop2')||'null');if(c&&c.d===dstr())Object.assign(S.shopSec,c.secs)}catch(e){}
     if(S.sample&&S.shopSec.mix?.items?.length&&!S.shopSec.p0?.items?.length)loadPinRows(200);
@@ -1572,7 +1595,7 @@ addEventListener('hashchange',()=>{const v=location.hash.slice(1);if(VIEWS[v]&&v
 const A={
   quiz:t=>{const p=P();const q={...(p.quiz||{})};const k=t.dataset.k,v=t.dataset.v;if(t.dataset.m==='1'){const a=new Set(q[k]||[]);a.has(v)?a.delete(v):a.add(v);q[k]=[...a]}else q[k]=q[k]===v?'':v;p.quiz=q;saveProf(p);S.shopSec={};S.shopInit=false;LS.set('fundusShop2',null);render()},
   brand:t=>toggleBrand(t.dataset.v),
-  shopfor:t=>{try{closeSheet()}catch(e){}const q=String(t.dataset.v||'').replace(/\bdamen\b/i,'').trim().slice(0,80);S.shopQ=q;S.shopTab='finden';S.shopFromMiss=true;S.shopQP=shopFind(q,'q');go('shop');S.shopFromMiss=false;setTimeout(()=>window.scrollTo(0,0),50)},
+  shopfor:t=>{try{closeSheet()}catch(e){}const q=String(t.dataset.v||'').replace(/\bdamen\b/i,'').trim().slice(0,80);if(!SHOP_ON){window.open('https://www.google.com/search?tbm=shop&q='+encodeURIComponent(q+' Damen'),'_blank','noopener');return}S.shopQ=q;S.shopTab='finden';S.shopFromMiss=true;S.shopQP=shopFind(q,'q');go('shop');S.shopFromMiss=false;setTimeout(()=>window.scrollTo(0,0),50)},
   taste:t=>{const sec=S.shopSec?.[t.dataset.key];const x=sec?.items?.[+t.dataset.k];if(!x)return;const old=(S.taste||[]).find(y=>y.name===x.name&&y.brand===x.brand);const id=old?.id||('t'+uid());col('taste').doc(id).set({id,name:x.name,brand:x.brand,cat:x.cat,v:'nein',at:dstr()});sec.items=sec.items.filter(y=>y!==x);LS.set('fundusShop2',JSON.stringify({d:dstr(),secs:Object.fromEntries(Object.entries(S.shopSec).filter(([k])=>k!=='q'))}));toast('Verstanden, sowas zeige ich dir seltener');render()},
   csync:()=>{FUNDUS.cloud.syncNow();toast('Wird synchronisiert')},
   cout:async()=>{const wipe=confirm('Abmelden. Sollen deine Teile auch von diesem Gerät entfernt werden? (Sie bleiben in der Cloud.)');await FUNDUS.cloud.signOut(wipe);render()},
@@ -1591,6 +1614,7 @@ const A={
   regen:t=>regenItem(t.dataset.id,''),regenpro:t=>regenItem(t.dataset.id,'pro'),useorig:t=>regenItem(t.dataset.id,'orig'),
   savekey:async t=>{const v=($('#gk')?.value||'').trim();if(!v){toast('Bitte den Schlüssel einfügen.');return}FUNDUS.setKey(v);t.disabled=true;t.textContent='Ich teste …';
     try{await FUNDUS.testKey();toast('Schlüssel funktioniert');setTimeout(()=>location.reload(),700)}catch(e){toast(e?.code==='bad_key'?'Google lehnt den Schlüssel ab.':e?.code==='budget'?'Schlüssel ok, aber kein Guthaben.':'Test ging nicht: '+(e?.message||'').slice(0,80));t.disabled=false;t.textContent='Speichern und testen'}},
+  gerrx:()=>$('#gerr').classList.remove('on'),gerrprof:()=>{$('#gerr').classList.remove('on');closeSheet();go('profil')},
   delkey:()=>{if(!confirm('Schlüssel von diesem Gerät entfernen?'))return;FUNDUS.setKey('');location.reload()},
   tier:t=>{LS.set(TIER_KEY,t.dataset.v);render()},
   backup:async t=>{t.disabled=true;const l=t.textContent;t.textContent='Wird erstellt …';try{const b=await FUNDUS.exportAll();const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=`archive-sicherung-${dstr()}.json`;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);LS.set('fundusLastBackup',dstr())}catch(e){toast('Sicherung ging nicht.')}t.disabled=false;t.textContent=l},
@@ -1654,7 +1678,7 @@ const A={
   dmact:t=>{const d=dm();d.act=d.act||{};d.act[t.dataset.g]=t.dataset.v;render()},
   dmpose:async t=>{const d=dm(),k=t.dataset.v;d.pose=d.pose||{};const cur=S.byId.get(d.sel[k])||dmItems(rcat(k))[0];
     if(cur&&!cur.imgPose&&!S.sample){toast('Trag zuerst im Profil deinen Gemini-Schlüssel ein.');return}
-    if(cur&&!cur.imgPose){if(S.posing)return;S.posing=true;t.classList.add('busy');toast('Ärmel werden angewinkelt …');try{await poseItem(cur);d.pose[k]=true}catch(e){console.log(e);toast(e?.code==='budget'?'Gemini-Budget aufgebraucht.':'Das hat nicht geklappt.')}S.posing=false;render();return}
+    if(cur&&!cur.imgPose){if(S.posing)return;S.posing=true;t.classList.add('busy');toast('Ärmel werden angewinkelt …');try{await poseItem(cur);d.pose[k]=true}catch(e){console.log(e);gemErr(e)}S.posing=false;render();return}
     d.pose[k]=!d.pose[k];render()},
   dmopen:t=>{const d=dm(),k=t.dataset.v;d.open=d.open||{};d.open[k]=!d.open[k];render()},
   dmover:t=>{const d=dm(),k=t.dataset.v;d.over=d.over||{};d.over[k]=!ovr(d,k);render()},
